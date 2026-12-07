@@ -258,6 +258,12 @@ static void loops_fix(loop_t *t)
 #define POLLY_SONG (sizeof(song_t) - (ARR_LEADS - POLLY_LEADS) * sizeof(lead_trk_t))
 #define POLLY_PLEN (8u + ARR_SONGS * POLLY_SONG)
 #define POLLY_PROG (POLLY_PLEN + ARR_SONGS * sizeof(uint16_t))
+/* (bytes moved up over themselves, from the last: the FM-1's library has no memmove) */
+static void move_up(uint8_t *dst, const uint8_t *src, uint32_t n)
+{
+    while (n--)
+        dst[n] = src[n];
+}
 static void songs_from_polly(songs_t *s)
 {
     uint8_t *b = (uint8_t *)s;
@@ -271,10 +277,10 @@ static void songs_from_polly(songs_t *s)
             plen[i] = plen[i] != ARR_PLEN_SLOT ? 0u : plen[i];
         used = 0;
     }
-    memmove(s->prog, b + POLLY_PROG, used);
+    move_up(s->prog, b + POLLY_PROG, used);
     memset(s->prog + used, 0, ARR_PROG_POOL - used);
     for (int i = ARR_SONGS - 1; i >= 0; i--) {
-        memmove(&s->song[i], b + 8u + (uint32_t)i * POLLY_SONG, POLLY_SONG);
+        move_up((uint8_t *)&s->song[i], b + 8u + (uint32_t)i * POLLY_SONG, POLLY_SONG);
         for (uint32_t k = POLLY_LEADS; k < ARR_LEADS; k++)
             lead_trk_default(&s->song[i].lead[k], (int)k);
     }
