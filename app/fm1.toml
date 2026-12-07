@@ -18,7 +18,7 @@ backup = true                  # the songs backed up and restored over USB (tool
 gen = ["../tools/gen_res.py {gen}/res.bin"]
 # (dsp/arr.c: the styles' tables read from the region, not compiled in; Sonivox's pool: it takes 22 KB at start on the
 # host, all of it then and no more, never on the way; 32 KB, not 96: the pool's 64 KB for Bluetooth. Status shows it)
-o2_cflags = ["-DSTY_IN_RES=1", "-DEAS_POOL_BYTES=32768"]
+o2_cflags = ["-DSTY_IN_RES=1", "-DEAS_POOL_BYTES=32768", "-DARR_IN_POOL=1"]
 resources = "{gen}/res.bin"
 resources_what = "the factory styles"   # (the installer's words: "Writing the factory styles")
 resources_what_ja = "内蔵スタイル"

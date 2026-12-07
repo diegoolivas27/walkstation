@@ -57,7 +57,14 @@ static void post(uint32_t c, uint32_t a, uint32_t b)
  * copies a pattern in with its slot marked busy, then counts the slot's generation up before it releases it;
  * the render, which interrupts the main loop and never the other way round, leaves a busy slot alone and,
  * seeing a new generation, finds its tracks' places in it before it plays anything (sync). */
-static pattern_t pat[ARR_NSECT];
+/* Walkstation: the sections' patterns (22.5 KB) in the device's .pool region (plat.h PLAT_POOL: zeroed at boot as
+ * .bss is), for the room .data + .bss ran out of (360 B left of 98,304); fm1.toml's o2_cflags set ARR_IN_POOL */
+#if ARR_IN_POOL && !defined(__EMSCRIPTEN__) && !defined(__linux__) && !defined(__APPLE__) && !defined(_WIN32)   /* (the device only) */
+#define ARR_BIG __attribute__((section(".pool")))
+#else
+#define ARR_BIG
+#endif
+static pattern_t pat[ARR_NSECT] ARR_BIG;
 /* a slot playing a bank style's section: the style (else 0) and the section; written with the slot busy, read by
  * the render only when it is not */
 static const qb_style_t *bk[ARR_NSECT];
