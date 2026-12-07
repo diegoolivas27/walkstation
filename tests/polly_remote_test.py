@@ -36,7 +36,7 @@ def sim_val(r, what):
     return int(ln.split("==")[1].split()[0])
 
 
-TEAL = 4 << 11 | 41 << 5 | 19                   # K_TEAL, RGB(38, 166, 154) in RGB565: the header's TEST pill
+TEAL = 0x9944   # K_TEAL in app/pages.c: "sounding now", brick red (159, 42, 36) in Walkstation
 
 
 def header_teal(r):

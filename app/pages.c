@@ -15,25 +15,25 @@
  * edit's flash, the knob last turned, REC, a chord you play over a progression, questions and messages). Ink and its
  * neutrals: everything that stays put (names, values, selections, the place PLAY starts). Slate / amber: Groove A /
  * Groove B, on their pills only (Intro, Fills, Ending: neutral outlined pills). Plum: the melodies */
-#define K_BG RGB(250, 244, 232)
-#define K_PANEL RGB(236, 228, 212)
-#define K_PANEL2 RGB(222, 211, 192)                  /* a selected row or strip (with an ink outline) */
-#define K_LINE RGB(216, 205, 186)
+#define K_BG RGB(244, 241, 234)
+#define K_PANEL RGB(236, 232, 223)
+#define K_PANEL2 RGB(224, 219, 208)                  /* a selected row or strip (with an ink outline) */
+#define K_LINE RGB(217, 212, 201)
 /* dim ink: secondary words (knob names, hints, the tag, the footer's jobs), 5.6:1 on K_BG, 4.8:1 on K_PANEL (WCAG's 4.5
  * for small text); K_FAINT, fainter, only for what may be missed (scroll bars, empty marks, separators, rules) */
-#define K_DIM RGB(112, 98, 84)
-#define K_FAINT RGB(150, 136, 118)
-#define K_TEXT RGB(72, 58, 48)
+#define K_DIM RGB(107, 104, 97)
+#define K_FAINT RGB(140, 136, 128)
+#define K_TEXT RGB(58, 56, 53)
 #define MSG_BAR 1
-#define K_ACCENT RGB(242, 120, 72)
-#define K_ACCENT_L RGB(248, 196, 172)                /* light coral: a hint where you act (the Song page's insertion line) */
-#define K_TEAL RGB(38, 166, 154)
-#define K_TEAL_T RGB(196, 230, 222)
-#define K_TEAL_M RGB(118, 196, 186)                  /* a playing bar's beats gone by */
-#define K_AMBER RGB(206, 138, 34)                    /* Groove B */
-#define K_SLATE RGB(84, 118, 168)                    /* Groove A */
-#define K_PLUM RGB(150, 112, 170)                    /* the melodies */
-#define K_REC K_ACCENT                                /* REC (its dot, its line): you */
+#define K_ACCENT RGB(58, 56, 53)
+#define K_ACCENT_L RGB(185, 180, 169)                /* light coral: a hint where you act (the Song page's insertion line) */
+#define K_TEAL RGB(159, 42, 36)
+#define K_TEAL_T RGB(234, 211, 207)
+#define K_TEAL_M RGB(205, 143, 138)                  /* a playing bar's beats gone by */
+#define K_AMBER RGB(140, 136, 128)                    /* Groove B */
+#define K_SLATE RGB(92, 89, 83)                    /* Groove A */
+#define K_PLUM RGB(122, 118, 110)                    /* the melodies */
+#define K_REC K_TEAL                                  /* REC (its dot, its line): you */
 
 /* the pages (the spec's Buttons table): a button opens its first page; SELECT turns them */
 enum { P_HOME, P_SONG, P_SONG2, P_SONG3, P_LOOP, P_LOOP2, P_PATTERN, P_PATSET, P_TRACK, P_TRACK2, P_MIXER, P_TONE, P_MASTER,
@@ -1048,7 +1048,7 @@ static void home_bars(const bars_t *v)
                      flash ? K_BG : K_DIM);
         if (b == v->focus)                           /* its beats along its foot: the one now bold, those before lit */
             bar_beats(x, y, ch, bpb, v->fbeat, flash ? K_BG : v->cursor ? K_ACCENT : K_TEAL,
-                      flash ? RGB(250, 196, 170) : v->cursor ? K_LINE : K_TEAL_M);
+                      flash ? K_ACCENT_L : v->cursor ? K_LINE : K_TEAL_M);
     }
     if (v->rows > v->vis) {                          /* the scroll bar: where the window is */
         int32_t th = v->vis * (ch + 2) - 2, bh = th * v->vis / v->rows, by = v->y0 + th * v->top / v->rows;
@@ -2116,7 +2116,7 @@ static void draw_pattern(void)
             cv_rect(2, y + bh / 2, 18, 1, K_TEXT);
         if (sel && !fl) {
             cv_round(X0 - 1, y - 1, W + 2, bh + 2, 3, arr_recording ? K_ACCENT : K_TEXT);
-            cv_round(X0, y, W, bh, 3, arr_recording ? RGB(246, 214, 204) : K_PANEL2);
+            cv_round(X0, y, W, bh, 3, arr_recording ? K_TEAL_T : K_PANEL2);
         } else if (empty && !fl) {
             cv_round(X0, y, W, bh, 3, K_LINE);
             cv_round(X0 + 1, y + 1, W - 2, bh - 2, 2, K_BG);
@@ -2300,7 +2300,7 @@ static void draw_trk_rec(void)
             cv_rect(nx, ny, nw, nh, fg);
         }
         if (plays)                                   /* its beats along its foot: the one now bold, those before lit */
-            bar_beats(x, y, ch, bpb, fbeat, fl ? K_BG : K_TEAL, fl ? RGB(250, 196, 170) : K_TEAL_M);
+            bar_beats(x, y, ch, bpb, fbeat, fl ? K_BG : K_TEAL, fl ? K_ACCENT_L : K_TEAL_M);
     }
     cv_blit(0, MAIN_Y);
 }
@@ -2432,9 +2432,9 @@ static int32_t ov_y = 37, ov_h = 22, ov_bars = 4;  /* (Notes: higher, smaller, t
 #define OV_MIN 5
 #define LN_Y 66                                      /* the lane's four bars */
 #define LN_H 51
-#define K_SLATE_L RGB(205, 212, 222)                 /* Groove A, B as a light tint (the song's line) */
-#define K_AMBER_L RGB(240, 218, 182)
-#define K_PLUM_P RGB(200, 178, 208)                  /* the other melody, pale */
+#define K_SLATE_L RGB(207, 202, 191)                 /* Groove A, B as a light tint (the song's line) */
+#define K_AMBER_L RGB(226, 221, 210)
+#define K_PLUM_P RGB(217, 212, 201)                  /* the other melody, pale */
 static void strip_layout(const smap_t *m, int16_t *sx, int16_t *sw)
 {
     int n = m->n, gap = n > 16 ? 1 : 2, i;
@@ -2645,7 +2645,7 @@ static void draw_lead(int rec)
         int start = ((rec ? v.why >= 3 : !v.live) && v.why < 7 && (int)sb == m.b0[v.r]) || (int)sb == v.cin;
         int fl = (fbars >> (sb & 31u) & 1u) && (frows >> sc & 1u);
         int32_t x = RG_X + b * (RG_CW + 4), y = LN_Y, ch = LN_H, ax, aw, ay, ah, nh;
-        uint16_t fg = fl ? K_BG : K_PLUM, other = fl ? RGB(250, 196, 170) : K_PLUM_P;
+        uint16_t fg = fl ? K_BG : K_PLUM, other = fl ? K_ACCENT_L : K_PLUM_P;
         uint16_t fill = fl ? K_ACCENT : plays ? K_TEAL_T : K_PANEL;
         bi = sb - m.b0[sc];
         b0 = bi * m.blen;
@@ -2689,7 +2689,7 @@ static void draw_lead(int rec)
                 cv_rect(nx, ny, nw, nh, pass ? fg : other);
             }
         if (plays)                                   /* its beats along its foot: the one now bold, those before lit */
-            bar_beats(x, y, ch, m.bpb, v.fbeat, fl ? K_BG : K_TEAL, fl ? RGB(250, 196, 170) : K_TEAL_M);
+            bar_beats(x, y, ch, m.bpb, v.fbeat, fl ? K_BG : K_TEAL, fl ? K_ACCENT_L : K_TEAL_M);
     }
     cv_blit(0, MAIN_Y);
 }
@@ -3024,7 +3024,7 @@ static void ne_glow(int over)                        /* the notes an edit change
             !ne_box(f->t, ne_drums() ? 1u : f->len, f->note, &x, &w, &y))
             continue;
         if (!nfw.gone)
-            cv_rect(x - g, y - g, w + 2 * g, nd.nh + 2 * g, RGB(250, 196, 170));
+            cv_rect(x - g, y - g, w + 2 * g, nd.nh + 2 * g, K_ACCENT_L);
         else {
             cv_rect(x, y, w, 1, K_ACCENT);
             cv_rect(x, y + nd.nh - 1, w, 1, K_ACCENT);
