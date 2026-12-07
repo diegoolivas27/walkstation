@@ -82,7 +82,7 @@ typedef struct {
  * a row and keeps its pitch as played with the root of the chord sounding when it was played; it plays moved by
  * how far the root sounding has moved since, folded to -6..+5 (lead_shift: same chord, as played; TRANSPOSE and a
  * row's KEY move the root sounding, so they move it too). The chord's quality is not followed. */
-#define ARR_LEADS 2
+#define ARR_LEADS 8                       /* Walkstation: eight linear tracks, M1..M8 (Polly: two) */
 #define ARR_LD1 ARR_TRACKS                /* LD1, LD2 as track numbers: arr_record, arr_track_mute, arr_mutes' bits */
 #define ARR_ALLTRK (ARR_TRACKS + ARR_LEADS)
 #define LEAD_PART_NOTES 420               /* a part (one shared slot) */
@@ -98,7 +98,8 @@ typedef struct {                          /* 9 bytes, byte-aligned (lead_* below
 } lead_ev_t;
 static inline uint32_t lead_pos(const lead_ev_t *e) { return e->pos[0] | (uint32_t)e->pos[1] << 8 | (uint32_t)e->pos[2] << 16; }
 static inline uint32_t lead_len(const lead_ev_t *e) { return e->len[0] | (uint32_t)e->len[1] << 8; }
-static inline int lead_trk(const lead_ev_t *e) { return e->tr >> 7; }
+/* (the track: bit 7 its bit 0, as Polly stored LD1 / LD2; bits 4-6 its bits 1-3: 0..7) */
+static inline int lead_trk(const lead_ev_t *e) { return (e->tr >> 7 & 1) | (e->tr >> 3 & 0xE); }
 static inline int lead_root(const lead_ev_t *e) { return e->tr & 15; }
 static inline void lead_set(lead_ev_t *e, int row, uint32_t pos, uint32_t len, int note, int vel, int trk, int root)
 {
@@ -111,7 +112,7 @@ static inline void lead_set(lead_ev_t *e, int row, uint32_t pos, uint32_t len, i
     e->len[1] = (uint8_t)(len >> 8);
     e->note = (uint8_t)(note & 127);
     e->vel = (uint8_t)(vel & 127);
-    e->tr = (uint8_t)((trk ? 0x80u : 0u) | ((unsigned)root % 12u));
+    e->tr = (uint8_t)((trk & 1 ? 0x80u : 0u) | ((unsigned)trk & 0xEu) << 3 | ((unsigned)root % 12u));
 }
 /* a recorded root's move to the root now, folded to -6..+5 (C to F: +5, up a fourth; C to G: -5, down a fourth) */
 static inline int lead_shift(int now, int rec)
@@ -194,7 +195,8 @@ typedef struct {
  * starts them, each only its chord changes). The four songs share one pool, prog[]: song n's bytes after songs
  * 0..n-1's, plen[n] of them (0: the defaults). Rarely (dense progressions, ~170 chord changes in a song) they do not
  * fit: that song's go into a shared slot whole, as before (loops_part_t; plen[n] ARR_PLEN_SLOT), so none is lost */
-#define ARR_PROG_POOL 2888                /* the object's 3840 bytes less the head, the songs' 936 and plen */
+#define ARR_PROG_POOL 2648                /* the object's 3840 bytes less the head, the songs' 1176 and plen (Polly: 2888,
+                                           * with two lead tracks a song) */
 #define ARR_PLEN_SLOT 0xFFFFu             /* plen[n]: song n's loops are in a slot (LOOPS_KIND, its song) */
 typedef struct {
     uint32_t magic, format;

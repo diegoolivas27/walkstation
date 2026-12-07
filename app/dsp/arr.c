@@ -1378,7 +1378,7 @@ static uint16_t row_len(const row_t *w)            /* a row's beats: its loop's 
     return (uint16_t)((n > 0 ? n : 4) * (w->rep ? w->rep : 1));
 }
 static void row_mutes(uint32_t m);
-static uint32_t row_mute_bits(const row_t *w) { return w->mute | (uint32_t)(w->lmute & 3u) << ARR_LD1; }
+static uint32_t row_mute_bits(const row_t *w) { return w->mute | (uint32_t)w->lmute << ARR_LD1; }
 /* the row that plays after row r (r -1: from the first): the next one not marked to go; after the last, with AT END
  * again, round from the first (r itself too); -1 none: the song's end */
 static int row_after(int r)

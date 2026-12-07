@@ -249,10 +249,44 @@ static void loops_fix(loop_t *t)
  * indexes or sizes something kept in range: a song's style, tempo and transpose defaulted, intro/ending/at_end forced
  * to 0/1; its rows' loop, sect, rep and key clamped, and nrows at most ARR_ROWS; the packed loops' lengths past the
  * pool: every song's the defaults (each song's bytes are checked as they are unpacked: project_loops_load). */
+/* Walkstation: Polly's songs (format 10: the same object, two lead tracks a song, 2888 bytes of packed loops) moved
+ * to format 11 in place, from the back so nothing is read after it is written over: the packed loops up, their
+ * lengths, then each song (its two leads kept as M1, M2; M3..M8 the defaults). Loops past the smaller pool (only a
+ * pool nearly full: over 2648 of 2888 bytes): every song's progressions the defaults, the songs themselves kept */
+#define POLLY_SONGS_FORMAT 10u
+#define POLLY_LEADS 2u
+#define POLLY_SONG (sizeof(song_t) - (ARR_LEADS - POLLY_LEADS) * sizeof(lead_trk_t))
+#define POLLY_PLEN (8u + ARR_SONGS * POLLY_SONG)
+#define POLLY_PROG (POLLY_PLEN + ARR_SONGS * sizeof(uint16_t))
+static void songs_from_polly(songs_t *s)
+{
+    uint8_t *b = (uint8_t *)s;
+    uint16_t plen[ARR_SONGS];
+    uint32_t used = 0;
+    memcpy(plen, b + POLLY_PLEN, sizeof plen);
+    for (int i = 0; i < ARR_SONGS; i++)
+        used += plen[i] != ARR_PLEN_SLOT ? plen[i] : 0u;
+    if (used > ARR_PROG_POOL) {
+        for (int i = 0; i < ARR_SONGS; i++)
+            plen[i] = plen[i] != ARR_PLEN_SLOT ? 0u : plen[i];
+        used = 0;
+    }
+    memmove(s->prog, b + POLLY_PROG, used);
+    memset(s->prog + used, 0, ARR_PROG_POOL - used);
+    for (int i = ARR_SONGS - 1; i >= 0; i--) {
+        memmove(&s->song[i], b + 8u + (uint32_t)i * POLLY_SONG, POLLY_SONG);
+        for (uint32_t k = POLLY_LEADS; k < ARR_LEADS; k++)
+            lead_trk_default(&s->song[i].lead[k], (int)k);
+    }
+    memcpy(s->plen, plen, sizeof plen);
+    s->format = SONGS_FORMAT;
+}
 int project_songs_load(songs_t *s)
 {
     uint32_t used = 0;
     int n = obj_load(OBJ_SONGS, s, sizeof *s);
+    if (n == (int)sizeof *s && s->magic == SONGS_MAGIC && s->format == POLLY_SONGS_FORMAT)
+        songs_from_polly(s);
     if (n != (int)sizeof *s || s->magic != SONGS_MAGIC || s->format != SONGS_FORMAT) {
         songs_defaults(s);
         return -1;
@@ -289,7 +323,6 @@ int project_songs_load(songs_t *s)
                 r->rep = 1;
             if (r->key < -6 || r->key > 5)
                 r->key = 0;
-            r->lmute &= 3u;
         }
         for (int k = 0; k < ARR_LEADS; k++) {       /* the lead tracks' sounds: in MIDI's ranges */
             lead_trk_t *t = &g->lead[k];

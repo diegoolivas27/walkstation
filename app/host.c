@@ -429,11 +429,11 @@ int app_expect(const char *what, int *got_out)
     else if (!strcmp(what, "lead_sel"))           /* the lead track selected: 1 LD1, 2 LD2, 0 none (a pattern's track) */
         got = app.lead;
     else if (!strncmp(what, "lead_count", 10))    /* lead_countK_R: lead K's (1, 2) notes in row R (1..; 0: all rows) */
-        got = leads_count(&leads, atoi(strrchr(what, '_') + 1) - 1, (what[10] - '1') & 1);
+        got = leads_count(&leads, atoi(strrchr(what, '_') + 1) - 1, (what[10] - '1') % ARR_LEADS);
     else if (!strncmp(what, "lsnd", 4) && strchr(what, '_')) {
         /* lsndK_prog / _chan / _vol / _pan / _rev / _cho / _bright / _vel: lead K's (1, 2) sound, the song's (prog 1..128, chan 1..16);
          * engsndK_prog: the engine's copy (leads.trk) */
-        const lead_trk_t *l = &csong()->lead[(what[4] - '1') & 1];
+        const lead_trk_t *l = &csong()->lead[(what[4] - '1') % ARR_LEADS];
         const char *f = strchr(what, '_') + 1;
         got = !strcmp(f, "prog") ? l->program + 1 : !strcmp(f, "chan") ? l->chan + 1 : !strcmp(f, "vol") ? l->vol
             : !strcmp(f, "pan") ? l->pan : !strcmp(f, "rev") ? l->rev : !strcmp(f, "cho") ? l->cho
@@ -706,8 +706,8 @@ int app_host_cmd(const char *cmd, const char *a0, const char *b, const char *c, 
                                                    * play it, a song's rows record it; 0: back to the track, off), as
                                                    * ALGORITHM past C4 and REC do */
         int k = atoi(a);
-        app.lead = (uint8_t)(k >= 1 && k <= 2 ? k : 0);
-        arr_record(k >= 1 && k <= 2 ? ARR_LD1 + k - 1 : proj.trk, k >= 1 && k <= 2);
+        app.lead = (uint8_t)(k >= 1 && k <= ARR_LEADS ? k : 0);
+        arr_record(k >= 1 && k <= ARR_LEADS ? ARR_LD1 + k - 1 : proj.trk, k >= 1 && k <= ARR_LEADS);
         run_ms(20);
         return 1;
     }

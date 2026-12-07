@@ -201,8 +201,7 @@ int leads_fix(leads_t *l, int n0, int n1)
     n = (uint32_t)(n0 + n1);
     for (uint32_t i = 0; i < n; i++) {           /* the notes no row or track has: gone */
         lead_ev_t e = *lead_at(l, i);
-        if (e.row >= ARR_ROWS || lead_root(&e) > 11 || !e.note || e.note > 127 || !e.vel || e.vel > 127 || !lead_len(&e) ||
-            (e.tr & 0x70u)) {
+        if (e.row >= ARR_ROWS || lead_root(&e) > 11 || !e.note || e.note > 127 || !e.vel || e.vel > 127 || !lead_len(&e)) {   /* (Walkstation: bits 4-6 are the track's, M3..M8) */
             moved = 1;
             continue;
         }

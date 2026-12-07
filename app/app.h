@@ -100,7 +100,8 @@ void app_host_ms(void);                  /* each simulated millisecond: the trac
 #define PROJ_MAGIC 0x314D4750u           /* "PGM1" */
 #define PROJ_FORMAT 5u                   /* 5: 480 ticks a beat (patterns and songs of older formats are reset) */
 #define SONGS_MAGIC 0x314E4753u          /* "SGN1" */
-#define SONGS_FORMAT 10u                 /* 10: the songs' loops packed in it (arr.h songs_t.prog); 9: a lead's velocity;
+#define SONGS_FORMAT 11u                 /* 11: Walkstation, eight lead tracks a song (10, Polly's two: moved over at load,
+                                         * project.c songs_from_polly); 10: the songs' loops packed in it; 9: a lead's velocity;
                                          * 8: no loops (each song's in a slot); older: reset (Polly is prerelease) */
 
 typedef struct {

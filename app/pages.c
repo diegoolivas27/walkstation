@@ -65,7 +65,7 @@ static uint8_t app_lead(void);
 static int group_n(int g) { return PAGE_BTN[g].btn == B_EDIT && app_lead() ? 1 : PAGE_BTN[g].n; }
 /* the tracks (on screen: instruments): a pattern's eight, then the song's two lead tracks (melodies M1, M2: ARR_LD1,
  * ARR_LD1 + 1) */
-static const char *const TRACK_NAME[ARR_ALLTRK] = {"D1", "D2", "PC", "BA", "C1", "C2", "C3", "C4", "M1", "M2"};
+static const char *const TRACK_NAME[ARR_ALLTRK] = {"D1", "D2", "PC", "BA", "C1", "C2", "C3", "C4", "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8"};
 /* SEC_* (SEC_FILL: the Fill asked for, AB or BA by the Main playing); Main A / B are Groove A / B on screen */
 static const char *const SECT_NAME[SEC_FILL + 1] = {"", "Intro", "Groove A", "Groove B", "Fill AB", "Fill BA", "Ending", "Fill"};
 static const char *const KEY_NAME[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
@@ -320,7 +320,7 @@ static int trk_muted(int t)
     if (app.mode != ARR_SONG)
         return g->mute >> (t & 7) & 1u;
     if (!arr_playing && r >= 0 && r < g->nrows)
-        return lead ? g->row[r].lmute >> ((t - ARR_TRACKS) & 1) & 1u : g->row[r].mute >> (t & 7) & 1u;
+        return lead ? g->row[r].lmute >> ((t - ARR_TRACKS) % ARR_LEADS) & 1u : g->row[r].mute >> (t & 7) & 1u;
     return arr_mutes >> (lead ? (t < ARR_ALLTRK ? t : ARR_LD1) : t & 7) & 1u;
 }
 
@@ -1729,7 +1729,8 @@ static void draw_song(void)
         const row_t *w = &g->row[i];
         const loop_t *l = &sloops.loop[w->loop % ARR_LOOPS];
         h = hash(h, w->loop | (uint32_t)w->sect << 5 | (uint32_t)w->rep << 8 | (uint32_t)w->mute << 12 |
-                        (uint32_t)(uint8_t)w->key << 20 | (uint32_t)(l->bars != 0) << 28 | (uint32_t)(w->lmute & 3u) << 29);
+                        (uint32_t)(uint8_t)w->key << 20 | (uint32_t)(l->bars != 0) << 28);
+        h = hash(h, w->lmute);
         for (int c = 0; c < 8; c++)
             h = hash(h, (uint8_t)l->name[c]);
     }

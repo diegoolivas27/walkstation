@@ -9,8 +9,11 @@ void leads_clear(leads_t *l);                    /* no notes (the sounds kept) *
 /* LD1: a choir (GM 53, Choir Aahs: melodies are mostly sung) on channel 7; LD2: strings (GM 49) on channel 8 (after the patterns' 2..6, 10) */
 static inline void lead_trk_default(lead_trk_t *t, int k)
 {
-    t->program = (uint8_t)(k ? 48 : 52);
-    t->chan = (uint8_t)(k ? 7 : 6);
+    /* M1, M2 as Polly's (choir on 7, strings on 8); M3..M8 on the channels the band and the click leave free
+     * (1, 9, 11..14): piano, electric piano, vibraphone, nylon guitar, flute, warm pad */
+    static const uint8_t PROG[8] = {52, 48, 0, 4, 11, 24, 73, 89}, CHAN[8] = {6, 7, 0, 8, 10, 11, 12, 13};
+    t->program = PROG[k & 7];
+    t->chan = CHAN[k & 7];
     t->vol = 100;
     t->pan = 64;
     t->rev = 40;

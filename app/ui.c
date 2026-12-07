@@ -1455,7 +1455,7 @@ static void preview_poll(void)
         vol = l->vol & 127u;
         lo = 0;
         hi = 127;
-        quiet = !leads_count(&leads, -1, (app.lead - 1) & 1) || app.mode != ARR_SONG;
+        quiet = !leads_count(&leads, -1, (app.lead - 1) % ARR_LEADS) || app.mode != ARR_SONG;
     } else {
         const arr_trk_t *t = &app.trk[eslot()][proj.trk & 7];
         ch = t->chan & 15u;

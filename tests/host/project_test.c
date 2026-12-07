@@ -53,7 +53,9 @@ static void test_defaults(void)
 {
     static songs_t s;
     CHECK(project_songs_load(&s) != 0, "nothing stored: defaults");
-    CHECK(s.format == SONGS_FORMAT && SONGS_FORMAT == 10u && s.plen[0] == 0 && s.plen[3] == 0, "format 10, no loops stored");
+    CHECK(s.format == SONGS_FORMAT && SONGS_FORMAT == 11u && s.plen[0] == 0 && s.plen[3] == 0, "format 11, no loops stored");
+    CHECK(s.song[2].lead[2].program == 0 && s.song[2].lead[2].chan == 0 && s.song[2].lead[7].program == 89 &&
+              s.song[2].lead[7].chan == 13 && s.song[2].lead[5].vel == 100, "M3..M8: on the free channels, piano to pad");
     CHECK(s.song[1].lead[0].vel == 100 && s.song[1].lead[1].vel == 100, "the leads recorded at velocity 100");
     CHECK(s.song[2].lead[0].program == 52 && s.song[2].lead[0].chan == 6 && s.song[2].lead[1].program == 48 &&
               s.song[2].lead[1].chan == 7 && s.song[2].lead[1].vol == 100, "the lead tracks: LD1 GM 53 on 7, LD2 GM 49 on 8");
@@ -80,6 +82,53 @@ static void test_old_format(void)
     project_songs_save(&s);
     CHECK(project_songs_load(&s) != 0 && s.song[0].nrows == 0, "format 9: defaults");
     CHECK(plat_store_save(OBJ_SONGS, &s, 944) == 0 && project_songs_load(&s) != 0, "format 9's length (944 bytes): defaults");
+}
+/* Polly's songs (format 10) as its firmware stored them: two leads a song, the lengths at 944, 2888 bytes of loops */
+static void test_from_polly(void)
+{
+    static songs_t s;
+    static uint8_t old[3840];
+    const uint32_t song = 234, plen = 8 + 4 * 234, prog = plen + 8, lead = song - 20;
+    uint32_t magic = SONGS_MAGIC, format = 10;
+    uint16_t pl[4] = {40, 0, ARR_PLEN_SLOT, 25};
+    memset(old, 0, sizeof old);
+    memcpy(old, &magic, 4);
+    memcpy(old + 4, &format, 4);
+    for (int i = 0; i < 4; i++) {
+        songs_t d;
+        memset(&d, 0, sizeof d);
+        song_default(&d.song[0], i);
+        d.song[0].nrows = (uint8_t)(i + 1);
+        d.song[0].tempo = (uint8_t)(90 + i);
+        d.song[0].row[31].rep = (uint8_t)(2 + i);
+        d.song[0].row[31].lmute = 2;
+        d.song[0].lead[0].program = (uint8_t)(10 + i);
+        d.song[0].lead[1].program = (uint8_t)(20 + i);
+        d.song[0].lead[1].chan = 7;
+        memcpy(old + 8 + (uint32_t)i * song, &d.song[0], song);
+        CHECK(__builtin_offsetof(song_t, lead) == lead, "Polly's song: its leads after its rows (%u)", (unsigned)lead);
+    }
+    memcpy(old + plen, pl, sizeof pl);
+    for (uint32_t k = 0; k < 65; k++)
+        old[prog + k] = (uint8_t)(0xA0 + k);
+    CHECK(plat_store_save(OBJ_SONGS, old, sizeof old) == 0 && project_songs_load(&s) == 0, "Polly's songs (format 10) load");
+    CHECK(s.format == SONGS_FORMAT, "... as format 11");
+    for (int i = 0; i < 4; i++) {
+        CHECK(s.song[i].nrows == i + 1 && s.song[i].tempo == 90 + i && s.song[i].row[31].rep == 2 + i &&
+                  s.song[i].row[31].lmute == 2, "song %d: its rows, tempo and mutes kept", i + 1);
+        CHECK(s.song[i].lead[0].program == 10 + i && s.song[i].lead[1].program == 20 + i && s.song[i].lead[1].chan == 7,
+              "song %d: its two melodies' sounds kept as M1, M2", i + 1);
+        CHECK(s.song[i].lead[2].program == 0 && s.song[i].lead[7].program == 89 && s.song[i].lead[7].chan == 13,
+              "song %d: M3..M8 the defaults", i + 1);
+    }
+    CHECK(s.plen[0] == 40 && s.plen[1] == 0 && s.plen[2] == ARR_PLEN_SLOT && s.plen[3] == 25, "the loops' lengths kept");
+    CHECK(s.prog[0] == 0xA0 && s.prog[64] == 0xA0 + 64 && s.prog[65] == 0, "the packed loops moved up, whole");
+    /* a pool past Walkstation's (2700 of Polly's 2888): the progressions the defaults, the songs kept */
+    pl[0] = 2700;
+    pl[3] = 0;
+    memcpy(old + plen, pl, sizeof pl);
+    CHECK(plat_store_save(OBJ_SONGS, old, sizeof old) == 0 && project_songs_load(&s) == 0, "Polly's songs, a pool past ours: load");
+    CHECK(s.plen[0] == 0 && s.plen[2] == ARR_PLEN_SLOT && s.song[3].nrows == 4, "... progressions the defaults, songs kept");
 }
 static void test_clamp(void)
 {
@@ -126,7 +175,7 @@ static void test_clamp(void)
     CHECK(s.song[3].at_end == 1, "at_end forced to 0/1");
     CHECK(s.song[3].lead[1].chan == 10 && s.song[3].lead[1].program == 72, "a lead's channel and program in range");
     CHECK(s.song[3].lead[0].chan == ARR_CHAN_MAX, "a lead stored on channel 16 (the click's) loads on 15");
-    CHECK(s.song[3].row[4].lmute == 3, "a row's lead mutes: two bits");
+    CHECK(s.song[3].row[4].lmute == 0xFF, "a row's lead mutes: eight bits (M1..M8)");
 }
 /* ------------------------------------------------------------ the shared slots --- */
 static pattern_t pb;
@@ -331,8 +380,8 @@ static void test_loops(void)
     CHECK(n == 8 * (12 + 48), "8 of 16 chords: %d bytes", n);
     dense(LG.loop, 16);
     CHECK(loops_pack(LG.loop, 0, ARR_PROG_POOL) == -1 && loops_pack(LG.loop, 0, 4000) == 16 * 196, "all 16 full: 3136, past the room");
-    dense(LG.loop, 14);
-    CHECK(loops_pack(LG.loop, 0, ARR_PROG_POOL) == 14 * 196, "14 full: 2744, it fits alone");
+    dense(LG.loop, 13);
+    CHECK(loops_pack(LG.loop, 0, ARR_PROG_POOL) == 13 * 196, "13 full: 2548, it fits alone (Walkstation's pool: 2648)");
     /* the fallback: dense progressions do not fit: a slot (-2 without one); the song's bytes leave the pool */
     dense(LG.loop, 16);
     gs = -1;
@@ -349,12 +398,12 @@ static void test_loops(void)
     project_songs_load(&s2);
     CHECK(project_loops_load(&s2, 0, &LD, &gs) == 0 && gs == 0 && !memcmp(LD.loop, LG.loop, sizeof LG.loop), "song 1's back from slot 1");
     CHECK(project_loops_tidy(&s2) == 0 && project_loops_slot(0) == 0, "tidy: a slot its song says it is in, kept");
-    /* the pool shared: song 3 takes 14 full (2744 + song 2's 34: 2778 of 2888); song 4's 15 then do not fit */
-    dense(LG.loop, 14);
+    /* the pool shared: song 3 takes 13 full (2548 + song 2's 34: 2582 of 2648); song 4's then do not fit */
+    dense(LG.loop, 13);
     gs = -1;
-    CHECK(project_loops_store(&s2, 2, &LG, &gs) == 0 && s2.plen[2] == 14 * 196, "song 3's 14 full: packed");
+    CHECK(project_loops_store(&s2, 2, &LG, &gs) == 0 && s2.plen[2] == 13 * 196, "song 3's 13 full: packed");
     dense(LG.loop, 1);
-    CHECK(!project_loops_fit(&s2, 3, LG.loop), "song 4's one full progression: no room left (110 bytes)");
+    CHECK(!project_loops_fit(&s2, 3, LG.loop), "song 4's one full progression: no room left (66 bytes)");
     loops_default(LG.loop);
     loop_write(&LG.loop[8], 0, am);
     CHECK(project_loops_fit(&s2, 3, LG.loop), "... a small edit still fits");
@@ -438,6 +487,7 @@ int main(void)
 {
     test_defaults();
     test_old_format();
+    test_from_polly();
     test_clamp();
     test_slots();
     test_leads();
