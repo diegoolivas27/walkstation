@@ -371,3 +371,56 @@ wait 50
 expect msgtext_is_UNDO_TRANSPOSE 1
 expect lead8_note 62
 expect lead8_len 232
+# ---- shift clock: +120 ticks (a 16th later)
+expect lead8_pos 1290
+expect lead9_pos 2131
+tap EDIT
+tap SEL
+spin SELECT 7
+expect list_sel 10
+tap SEL
+wait 50
+expect msgtext_is_SHIFTED_M1_SECTION_4 1
+expect lead8_pos 1410
+expect lead9_pos 2251
+# crescendo: +30 by the section's end
+tap SEL
+spin SELECT 8
+expect list_sel 11
+tap SEL
+wait 50
+expect msgtext_is_CRESCENDO_M1_SECTION_4 1
+# (16 beats, 7680 ticks: 30 x 1410 / 7680 = 5, 30 x 2251 / 7680 = 8)
+expect lead8_vel 95
+expect lead9_vel 98
+# copy M1 to M2 (the track at the right), then transpose M1 and mix it in: M2 has both
+expect lead_count2_4 0
+tap SEL
+spin SELECT 9
+expect list_sel 12
+wait 100
+shot jobs_copy.png
+tap SEL
+wait 50
+expect msgtext_is_COPIED_M1_>_M2 1
+expect lead_count2_4 2
+expect lead_count1_4 2
+tap SEL
+spin SELECT 6
+tap SEL
+wait 50
+tap SEL
+spin SELECT 10
+expect list_sel 13
+tap SEL
+wait 50
+expect msgtext_is_MIXED_M1_>_M2 1
+expect lead_count2_4 4
+expect lead_count1_4 2
+# undo the mix: M2 as copied
+press HOME
+tap REC
+release HOME
+wait 50
+expect msgtext_is_UNDO_MIX 1
+expect lead_count2_4 2

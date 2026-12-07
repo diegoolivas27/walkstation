@@ -3087,16 +3087,24 @@ static void act_quant_lead(void)
     say("QUANTISED", a);
 }
 
+/* Walkstation: a row's length in ticks: its loop's beats (an empty loop: a bar of 4), REPEAT times */
+static uint32_t row_ticks(int r)
+{
+    const row_t *w = &csong()->row[r];
+    int b = loop_len(&sloops.loop[w->loop % ARR_LOOPS]);
+    return (uint32_t)(b > 0 ? b : 4) * (w->rep ? w->rep : 1u) * ARR_PPQ;
+}
 /* Walkstation: a job on the selected track's notes in a section (the one playing, else the Song page's cursor's), by
- * the amount picked on its row (pages.c job_val): VELOCITY, GATE, TRANSPOSE (leads.h leads_job). One undo step */
+ * the amount picked on its row (pages.c job_val): VELOCITY, GATE, TRANSPOSE, SHIFT, CRESCENDO (leads.h leads_job).
+ * One undo step */
 static void act_job(int job)
 {
-    static const char *const DONE[3] = {"VELOCITY CHANGED", "GATE CHANGED", "TRANSPOSED"};
-    static const char *const UNDO[3] = {"VELOCITY", "GATE", "TRANSPOSE"};
+    static const char *const DONE[LJ_N] = {"VELOCITY CHANGED", "GATE CHANGED", "TRANSPOSED", "SHIFTED", "CRESCENDO"};
+    static const char *const UNDO[LJ_N] = {"VELOCITY", "GATE", "TRANSPOSE", "SHIFT", "CRESCENDO"};
     const song_t *g = csong();
     int k = (app.lead ? app.lead - 1 : 0) % ARR_LEADS, r = lead_row(), n, before = leads.n, from;
     char a[24], *e;
-    job = clampi(job, 0, 2);
+    job = clampi(job, 0, LJ_N - 1);
     e = cat_s(cat_s(a, TRACK_NAME[ARR_LD1 + k]), " SECTION ");
     itoa_u((uint32_t)r + 1u, e);
     if (r >= g->nrows || !leads_count(&leads, r, k)) {
@@ -3106,7 +3114,7 @@ static void act_job(int job)
     undo_commit();                               /* (what came before: a step of its own) */
     from = leads.row0[r];
     lead_write(1);
-    n = leads_job(&leads, r, k, job, job_val[job]);
+    n = leads_job(&leads, r, k, job, job_val[job], row_ticks(r));
     lead_write(0);
     if (!n) {
         say(a, "NOTHING TO CHANGE");
@@ -3116,6 +3124,72 @@ static void act_job(int job)
     undo_hint(UNDO[job]);
     undo_commit();                               /* one step */
     say(DONE[job], a);
+}
+/* Walkstation: COPY M1 SECTION 3 to M2 (the track picked on the row: its notes there replaced, asked first when it has
+ * some) and MIX M1 SECTION 3 to M2 (added to what M2 has; the same note at the same place: M1's). The notes as played
+ * (their roots kept). One undo step */
+static struct { uint8_t from, to, row, mix; } jobc;
+static void do_job_copy(void)
+{
+    int from = jobc.from % ARR_LEADS, to = jobc.to % ARR_LEADS, r = jobc.row, n, j, before = leads.n, put = 0;
+    char b[24];
+    if (r >= csong()->nrows || from == to)
+        return;
+    undo_commit();                               /* (what came before: a step of its own) */
+    undo_hint(jobc.mix ? "MIX" : "COPY");
+    if (!jobc.mix) {
+        lead_write(1);
+        j = leads_erase(&leads, r, to);
+        lead_write(0);
+        if (j)
+            lead_changed(0, before);
+    }
+    n = leads_count(&leads, r, from);
+    for (j = 0; j < n; j++) {                    /* the j-th note of the track (found again: inserts move the list) */
+        lead_ev_t e;
+        int c = 0, found = 0;
+        for (uint32_t i = leads.row0[r]; i < leads.row0[r + 1] && i < leads.n; i++) {
+            const lead_ev_t *x = lead_at_c(&leads, i);
+            if (lead_trk(x) == from && c++ == j) {
+                e = *x;
+                found = 1;
+                break;
+            }
+        }
+        if (!found)
+            break;
+        e.tr = (uint8_t)((e.tr & 0x0Fu) | (to & 1) << 7 | (to & 0xE) << 3);
+        if (lead_put(&e) < 0)
+            break;
+        put++;
+    }
+    undo_commit();                               /* one step */
+    cat_s(cat_s(cat_s(b, TRACK_NAME[ARR_LD1 + from]), " > "), TRACK_NAME[ARR_LD1 + to]);
+    if (put)
+        say(jobc.mix ? "MIXED" : "COPIED", b);   /* (else what lead_put said: MEMORY FULL, MELODY FULL) */
+}
+static void act_job_copy(int mix)
+{
+    char q[32], *e;
+    jobc.from = (uint8_t)((app.lead ? app.lead - 1 : 0) % ARR_LEADS);
+    jobc.to = job_to;
+    jobc.row = (uint8_t)lead_row();
+    jobc.mix = (uint8_t)mix;
+    if (jobc.to >= ARR_LEADS || jobc.to == jobc.from)
+        return;
+    if (jobc.row >= csong()->nrows || !leads_count(&leads, jobc.row, jobc.from)) {
+        e = cat_s(cat_s(q, TRACK_NAME[ARR_LD1 + jobc.from]), " SECTION ");
+        itoa_u(jobc.row + 1u, e);
+        say_no(q, "HAS NO NOTES");
+        return;
+    }
+    if (mix || !leads_count(&leads, jobc.row, jobc.to)) {
+        do_job_copy();
+        return;
+    }
+    e = cat_s(cat_s(cat_s(q, "REPLACE "), TRACK_NAME[ARR_LD1 + jobc.to]), " IN SECTION ");
+    cat_s(itoa_u(jobc.row + 1u, e), "?");
+    ask(q, do_job_copy);
 }
 /* COPY LD1 TO ROW 3 (the row playing, else SONG's cursor's) from another row (the list's pick): that row's LD1 notes,
  * as played (their roots kept: they move with row 3's chords), in place of row 3's (asked first when it has some);
@@ -3687,7 +3761,11 @@ static void action_run(int a)
     case A_ERASE_LEAD: act_erase_lead(0); break;
     case A_QUANT_LEAD_ROW: act_quant_lead(); break;
     case A_COPY_LEAD: act_copy_lead(); break;
-    case A_JOB_VEL: case A_JOB_GATE: case A_JOB_XPOSE: act_job(a - A_JOB_VEL); break;
+    case A_JOB_VEL: case A_JOB_GATE: case A_JOB_XPOSE: case A_JOB_SHIFT: case A_JOB_CRESC:
+        act_job(a - A_JOB_VEL);
+        break;
+    case A_JOB_COPY: act_job_copy(0); break;
+    case A_JOB_MIX: act_job_copy(1); break;
     case A_MATCH_BARS: bars_to_loop(); break;
     case A_SLOTS:
         slots_open(1);
@@ -4311,10 +4389,19 @@ static void list_change(int32_t e)
         }
         else if (lst.row[lst.sel].id == A_LOAD_PROG)
             ui.pick_prog = (uint8_t)(((ui.pick_prog + e) % NTEMPLATES + NTEMPLATES) % NTEMPLATES);
-        else if (lst.row[lst.sel].id >= A_JOB_VEL && lst.row[lst.sel].id <= A_JOB_XPOSE) {   /* (Walkstation: a job's
-                                                 * amount: velocity by 5, gate by 10 %, transpose by a semitone) */
+        else if (lst.row[lst.sel].id == A_JOB_COPY || lst.row[lst.sel].id == A_JOB_MIX) {   /* (Walkstation: to
+                                                 * another track, a step a detent, never the one selected) */
+            int me = (app.lead ? app.lead - 1 : 0) % ARR_LEADS, t = job_to % ARR_LEADS;
+            for (int32_t i = e < 0 ? -e : e; i > 0; i--)
+                do
+                    t = (t + d + ARR_LEADS) % ARR_LEADS;
+                while (t == me);
+            job_to = (uint8_t)t;
+        } else if (lst.row[lst.sel].id >= A_JOB_VEL && lst.row[lst.sel].id <= A_JOB_CRESC) {   /* (Walkstation: a
+                                                 * job's amount: velocity and crescendo by 5, gate by 10 %, transpose
+                                                 * by a semitone, shift by 10 ticks) */
             int j = lst.row[lst.sel].id - A_JOB_VEL;
-            static const int16_t LO[3] = {-60, 10, -24}, HI[3] = {60, 200, 24}, ST[3] = {5, 10, 1};
+            static const int16_t LO[5] = {-60, 10, -24, -960, -60}, HI[5] = {60, 200, 24, 960, 60}, ST[5] = {5, 10, 1, 10, 5};
             job_val[j] = (int16_t)clampi(job_val[j] + (int)e * ST[j], LO[j], HI[j]);
             if (j != 1 && !job_val[j])           /* (nothing: passed over) */
                 job_val[j] = (int16_t)(d * ST[j]);

@@ -244,9 +244,9 @@ unsigned leads_parts_from(int i, int nb, int na)
 }
 
 /* Walkstation: leads.h leads_job */
-int leads_job(leads_t *l, int r, int trk, int job, int val)
+int leads_job(leads_t *l, int r, int trk, int job, int val, uint32_t end)
 {
-    uint32_t a, b;
+    uint32_t a, b, w;
     int n = 0;
     if (r < 0 || r >= ARR_ROWS)
         return 0;
@@ -257,8 +257,15 @@ int leads_job(leads_t *l, int r, int trk, int job, int val)
         int v;
         if (trk >= 0 && lead_trk(e) != trk)
             continue;
-        if (job == LJ_VEL) {
-            v = e->vel + val;
+        if (job == LJ_VEL || job == LJ_CRESC) {
+            int by = val;
+            if (job == LJ_CRESC) {
+                uint32_t p = lead_pos(e);
+                if (!end)
+                    continue;
+                by = (int)((int32_t)val * (int32_t)(p < end ? p : end) / (int32_t)end);
+            }
+            v = e->vel + by;
             v = v < 1 ? 1 : v > 127 ? 127 : v;
             n += v != e->vel;
             e->vel = (uint8_t)v;
@@ -274,17 +281,38 @@ int leads_job(leads_t *l, int r, int trk, int job, int val)
                 continue;
             e->note = (uint8_t)v;
             n++;
+        } else if (job == LJ_SHIFT) {
+            int32_t p = (int32_t)lead_pos(e), q = p + val;
+            if (end && q >= (int32_t)end)
+                q = (int32_t)end - 1;
+            if (q < 0)
+                q = 0;
+            if (q == p)
+                continue;
+            pos_set(e, (uint32_t)q);
+            n++;
         }
     }
-    if (n && job == LJ_XPOSE)
-        for (uint32_t i = a + 1; i < b; i++) {   /* in order again (by note at a place: as leads_quantise) */
-            lead_ev_t e = *lead_at(l, i);
-            uint32_t k = i;
-            while (k > a && lead_cmp(lead_at(l, k - 1), &e) > 0) {
-                *lead_at(l, k) = *lead_at(l, k - 1);
-                k--;
-            }
-            *lead_at(l, k) = e;
+    if (!n || (job != LJ_XPOSE && job != LJ_SHIFT))
+        return n;
+    for (uint32_t i = a + 1; i < b; i++) {       /* in order again (as leads_quantise) */
+        lead_ev_t e = *lead_at(l, i);
+        uint32_t k = i;
+        while (k > a && lead_cmp(lead_at(l, k - 1), &e) > 0) {
+            *lead_at(l, k) = *lead_at(l, k - 1);
+            k--;
         }
+        *lead_at(l, k) = e;
+    }
+    w = a;                                       /* the same note twice: the later one kept */
+    for (uint32_t i = a; i < l->n; i++) {
+        if (i + 1 < b && lead_cmp(lead_at(l, i), lead_at(l, i + 1)) == 0)
+            continue;
+        if (w != i)
+            *lead_at(l, w) = *lead_at(l, i);
+        w++;
+    }
+    l->n = (uint16_t)w;
+    leads_index(l);
     return n;
 }
