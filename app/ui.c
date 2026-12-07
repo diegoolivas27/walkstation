@@ -1745,13 +1745,13 @@ static void song_knob(int k, int32_t e)
         songs_write(0);
         return;
     }
-    if (k == 0 && ui.page == P_SONG) {           /* SECTION: the cursor (it stops following the song) */
+    if (k == 0 && (ui.page == P_SONG || ui.page == P_SONG3)) {           /* SECTION: the cursor (it stops following the song) */
         app.row = (uint8_t)clampi(app.row + accel(EN_K1, e), 0, g->nrows);
         ui.row_follow = 0;
         return;
     }
     if (!w) {                                    /* the END row: PROG up adds a section (P1), the cursor on it */
-        if (ui.page == P_SONG && k == 1 && d > 0) {
+        if ((ui.page == P_SONG || ui.page == P_SONG3) && k == 1 && d > 0) {
             int r;
             songs_write(1);
             r = row_tap(g, g->nrows, 0);
@@ -1766,7 +1766,7 @@ static void song_knob(int k, int32_t e)
         }
         return;
     }
-    if (ui.page == P_SONG && k == 1) {           /* PROG: "-" below P1 marks the section to go (any number of them;
+    if ((ui.page == P_SONG || ui.page == P_SONG3) && k == 1) {           /* PROG: "-" below P1 marks the section to go (any number of them;
                                                   * all go when the Song pages are left: marks_poll); up again keeps
                                                   * it, as it was (P1: marking changes nothing in it) */
         if (ui.row_marks >> app.row & 1u) {

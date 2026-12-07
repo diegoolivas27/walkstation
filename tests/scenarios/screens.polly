@@ -157,11 +157,11 @@ wait 600
 shot song2.png
 turn K3 1
 expect song_ending 1
-turn SELECT 1
-expect page 1
 turn SELECT -1
-expect page 2
+expect page 1
 turn SELECT 1
+expect page 2
+turn SELECT -1
 expect page 1
 wait 600
 shot song.png

@@ -41,14 +41,14 @@ enum { P_HOME, P_SONG, P_SONG2, P_SONG3, P_LOOP, P_LOOP2, P_PATTERN, P_PATSET, P
 /* (the words on screen: docs/superpowers/specs/2026-10-11-vocabulary-design.md; P_LOOP is the Progression page, P_PATTERN
  * Band, P_TRACK Sound, P_MASTER Effects. P_NOTES, the note editor: SEQ on Band, SEQ again back; SELECT walks its notes,
  * not pages) */
-static const char *const PAGE_NAME[NPAGES] = {"Home", "Song", "Song", "Song", "Progression", "Progression", "Band",
+static const char *const PAGE_NAME[NPAGES] = {"Home", "Song", "Song", "Song lanes", "Progression", "Progression", "Band",
                                               "Groove length", "Sound", "Sound 2", "Mixer", "Mixer tone", "Effects",
                                               "Style", "Style", "Setup", "Status", "Notes"};
 /* the page buttons: a button opens its first page, SELECT the next (the tag's dots: which). HOME: Home, one page; on
  * Home, HOME again: Song, two pages (as X0X: the pattern, again the song; P_SONG3, once a third, is no longer shown:
  * its knobs are on P_SONG2; the numbers stay) */
 static const struct { uint8_t btn, first, n; } PAGE_BTN[] = {
-    {B_HOME, P_HOME, 1}, {B_HOME, P_SONG, 2}, {B_ARP, P_LOOP, 2}, {B_SEQ, P_PATTERN, 2}, {B_EDIT, P_TRACK, 2}, {B_LFO, P_MIXER, 2},
+    {B_HOME, P_HOME, 1}, {B_HOME, P_SONG, 3}, {B_ARP, P_LOOP, 2}, {B_SEQ, P_PATTERN, 2}, {B_EDIT, P_TRACK, 2}, {B_LFO, P_MIXER, 2},
     {B_FX, P_MASTER, 1}, {B_ENV, P_STYLE, 2}, {B_GLO, P_SETUP, 2}};
 #define NPAGE_BTN (sizeof PAGE_BTN / sizeof PAGE_BTN[0])
 static int page_group(int p)                         /* the PAGE_BTN entry page p is on (Notes: SEQ's) */
@@ -3383,6 +3383,114 @@ static void mx_number(int i, const char *a, const char *b)
     if (b)
         cv_text(x + 10, cap_y(MX_H + 1, MAIN_H - MX_H - 1, &FONT_M), &FONT_M, b, trk_muted(i) ? K_DIM : K_TEXT);
 }
+/* Walkstation: the song as lanes (Song's third page), eight bars at a time, the ones the place is in (playing: the
+ * bar sounding, its line and its words red; stopped: the cursor section's first bar, its line ink). PT: where a
+ * section starts, its number and groove ("2B"). CD: the chord on each bar's first beat, transposed as it sounds.
+ * (No TM lane yet: a song has one tempo, as Polly's, and the header shows it.) Then eight instruments,
+ * the band's or the tracks' as the Mixer's strips (ALGORITHM walks across both): a block where it plays (the band:
+ * every bar of a section that does not mute it; a track: the bars it has notes in), outlined where the section mutes
+ * it; the selected one's in ink */
+#define LA_X 26
+#define LA_CW 26
+#define LA_BARS 8
+#define LA_TY 30
+#define LA_TP 11
+static void draw_song_lanes(void)
+{
+    const song_t *g = csong();
+    smap_t m;
+    lplace_t v;
+    int bank = strip_bank(), sel = sel_trk(), b0, i, k, c;
+    uint8_t cell[ARR_LEADS] = {0};
+    uint32_t h;
+    char t[24];
+    song_map(&m);
+    lead_place(&m, &v);
+    b0 = m.n ? v.at / LA_BARS * LA_BARS : 0;
+    h = hash(2166136261u, 0x1A9E5u ^ (uint32_t)v.at << 8 ^ (uint32_t)(v.live != 0) << 28 ^ (uint32_t)sel << 24);
+    h = hash(h, (uint32_t)leads.gen | (uint32_t)leads.n << 16);
+    h = hash(h, (uint32_t)g->tempo | (uint32_t)(uint8_t)g->transpose << 8 | (uint32_t)m.n << 16 | (uint32_t)m.bpb << 24);
+    for (i = 0; i < m.n; i++) {
+        const row_t *w = &g->row[i];
+        const loop_t *l = &sloops.loop[w->loop % ARR_LOOPS];
+        int per = loop_len(l);
+        h = hash(h, w->loop | (uint32_t)w->sect << 5 | (uint32_t)w->rep << 8 | (uint32_t)w->mute << 12 |
+                        (uint32_t)(uint8_t)w->key << 20);
+        h = hash(h, w->lmute | (uint32_t)m.b0[i] << 8);
+        for (c = 0; c < LA_BARS; c++) {              /* (the chords shown: a progression edited shows) */
+            int bar = b0 + c;
+            if (per > 0 && bar >= m.b0[i] && bar < m.b0[i + 1]) {
+                chord_t ch = loop_chord_at(l, (bar - m.b0[i]) * m.bpb % per);
+                h = hash(h, ch.root | (uint32_t)ch.type << 8 | (uint32_t)ch.bass << 16 | (uint32_t)c << 24);
+            }
+        }
+    }
+    if (h == ui.sig[1])
+        return;
+    ui.sig[1] = h;
+    for (uint32_t j = 0; j < leads.n; j++) {         /* the tracks' notes: the bars of the window they fall in */
+        const lead_ev_t *e = lead_at_c(&leads, j);
+        uint32_t bar;
+        if (e->row >= m.n)
+            continue;
+        bar = m.b0[e->row] + lead_pos(e) / m.blen;
+        if (bar >= (uint32_t)b0 && bar < (uint32_t)b0 + LA_BARS && bar < m.b0[e->row + 1])
+            cell[lead_trk(e) % ARR_LEADS] |= (uint8_t)(1u << (bar - (uint32_t)b0));
+    }
+    cv_begin(240, MAIN_H, K_BG);
+    cv_text(4, cap_y(2, 11, &FONT_XS), &FONT_XS, "PT", K_DIM);
+    cv_text(4, cap_y(14, 11, &FONT_XS), &FONT_XS, "CD", K_DIM);
+    cv_rect(4, 27, 232, 1, K_LINE);
+    for (k = 0; k < ARR_TRACKS; k++) {
+        int tr = bank * ARR_TRACKS + k;
+        cv_text(4, cap_y(LA_TY + k * LA_TP, 9, &FONT_XS), &FONT_XS, TRACK_NAME[tr], tr == sel ? K_TEXT : K_DIM);
+    }
+    if (!m.n)
+        text_c(LA_X + LA_BARS * LA_CW / 2, cap_y(14, 11, &FONT_XS), &FONT_XS, "no sections yet", K_DIM);
+    for (c = 0; c < LA_BARS && m.n; c++) {
+        int bar = b0 + c, s, play, cur, per;
+        int32_t x = LA_X + c * LA_CW;
+        const row_t *w;
+        const loop_t *l;
+        uint16_t col;
+        if ((uint32_t)bar >= m.total)
+            break;
+        s = smap_sect(&m, (uint32_t)bar);
+        w = &g->row[s];
+        l = &sloops.loop[w->loop % ARR_LOOPS];
+        per = loop_len(l);
+        play = v.live && bar == v.at;
+        cur = !v.live && bar == v.at;
+        col = play ? K_TEAL : K_TEXT;
+        cv_rect(x, 2, 1, LA_TY + ARR_TRACKS * LA_TP - 4, play ? K_TEAL : cur ? K_TEXT : K_LINE);
+        if (bar == m.b0[s]) {                        /* PT: the section starting here */
+            char *e = itoa_u((uint32_t)s + 1u, t);
+            *e++ = w->sect == ROW_B || w->sect == ROW_B_FILL || w->sect == ROW_B_NOFILL ? 'B' : 'A';
+            *e = 0;
+            text_fit(x + 3, cap_y(2, 11, &FONT_XS), &FONT_XS, t, LA_CW - 4, col);
+        }
+        if (per > 0) {                               /* CD: the chord on the bar's first beat */
+            chord_t ch = loop_chord_at(l, (bar - m.b0[s]) * m.bpb % per);
+            if (ch.type != CH_NONE) {
+                chord_name(chord_shift(ch, g->transpose + w->key), t);
+                text_fit(x + 3, cap_y(14, 11, &FONT_XS), &FONT_XS, t, LA_CW - 4, col);
+            }
+        }
+        for (k = 0; k < ARR_TRACKS; k++) {
+            int tr = bank * ARR_TRACKS + k, on = bank ? cell[k] >> c & 1 : 1;
+            int mute = bank ? w->lmute >> k & 1 : w->mute >> k & 1;
+            int32_t y = LA_TY + k * LA_TP;
+            if (!on)
+                continue;
+            if (mute) {
+                cv_rect(x + 2, y, LA_CW - 3, 9, K_FAINT);
+                cv_rect(x + 3, y + 1, LA_CW - 5, 7, K_BG);
+            } else
+                cv_rect(x + 2, y, LA_CW - 3, 9, tr == sel ? K_TEXT : K_SLATE_L);
+        }
+    }
+    cv_blit(0, MAIN_Y);
+}
 static void draw_mixer(void)
 {
     int s = pslot(), i;
@@ -3921,7 +4029,7 @@ static void song_page_knobs(knob_t *k)
     const song_t *g = csong();
     char b[24];
     switch (ui.page) {
-    case P_SONG: {                                   /* the cursor's section (the END row: none yet) */
+    case P_SONG: case P_SONG3: {                     /* the cursor's section (the END row: none yet); the lanes' too */
         const row_t *w = app.row < g->nrows ? &g->row[app.row] : 0;
         if (app.row < g->nrows)
             kn(&k[0], "Section", app.row + 1, g->nrows < ARR_ROWS ? g->nrows + 1 : g->nrows);
@@ -5281,6 +5389,8 @@ static void draw_page(void)
         draw_setup();
     else if (ui.page == P_PANEL)
         draw_panel();
+    else if (ui.page == P_SONG3)
+        draw_song_lanes();
     else if (song_page())
         draw_song();
     else

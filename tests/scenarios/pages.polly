@@ -13,8 +13,13 @@ expect page 1
 turn SELECT 1
 expect page 2
 shot song2_dots.png
+# (Walkstation: Song's third page, the lanes)
+turn SELECT 1
+expect page 3
 turn SELECT 1
 expect page 1
+turn SELECT -1
+expect page 3
 turn SELECT -1
 expect page 2
 tap HOME

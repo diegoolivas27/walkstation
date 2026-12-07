@@ -151,7 +151,7 @@ said black keys: instrument. SELECT: page. ALGO: instrument.
 tap HOME
 tap HOME
 wait 300
-said Song, page 1 of 2
+said Song, page 1 of 3
 tapkey w0
 wait 300
 tapkey w1

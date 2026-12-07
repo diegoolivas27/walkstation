@@ -1,0 +1,24 @@
+# WALKSTATION, the song as lanes: Song's third page (SELECT from Song 2), its knobs the cursor section's as Song's.
+# ALGORITHM past C4: the tracks' lanes (M1..M8) for the band's.
+wait 300
+poke_row 1
+tap HOME
+wait 50
+expect page 1
+turn SELECT 1
+wait 50
+expect page 2
+turn SELECT 1
+wait 50
+expect page 3
+shot lanes_band.png
+turn SELECT 1
+wait 50
+expect page 1
+turn SELECT -1
+wait 50
+expect page 3
+tap PLAY
+wait 3000
+shot lanes_playing.png
+tap PLAY
