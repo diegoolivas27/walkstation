@@ -1508,7 +1508,8 @@ static void key_down(int k)
     } else if (r == KR_PICK && song_page())
         song_key(k);                             /* SONG: white the row's loop, black its mutes */
     else if (r == KR_PICK && b >= 0 && b < ARR_ALLTRK)
-        set_track(b);                            /* the mixer: black key i, track i (9, 10: LD1, LD2) */
+        set_track(b);                            /* the mixer: black key i, track i (1..8 the band's, 9, 10, 11: M1, M2,
+                                                 * M3; M4..M8: ALGORITHM) */
 }
 static void key_up(int k)
 {

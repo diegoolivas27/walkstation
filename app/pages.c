@@ -1855,14 +1855,23 @@ static void draw_song(void)
             int m = k < ARR_TRACKS ? w->mute >> k & 1u : w->lmute >> (k - ARR_TRACKS) & 1u;
             uint16_t c = k < ARR_TRACKS ? K_TEXT : K_PLUM;
             if (k == 4 || k == ARR_TRACKS)
-                x += 5;                              /* (drums | chords | melodies) */
+                x += 5;                              /* (drums | chords | tracks) */
+            if (k >= ARR_TRACKS) {                   /* Walkstation: M1..M8, a bar each (no room for their names) */
+                if (m) {
+                    cv_rect(x, SG_MUTE_Y, 6, 15, K_FAINT);
+                    cv_rect(x + 1, SG_MUTE_Y + 1, 4, 13, K_BG);
+                } else
+                    cv_rect(x, SG_MUTE_Y, 6, 15, c);
+                x += 7;
+                continue;
+            }
             if (m) {
-                cv_round(x, SG_MUTE_Y, 20, 15, 3, K_FAINT);
-                cv_round(x + 1, SG_MUTE_Y + 1, 18, 13, 2, K_BG);
+                cv_round(x, SG_MUTE_Y, 18, 15, 3, K_FAINT);
+                cv_round(x + 1, SG_MUTE_Y + 1, 16, 13, 2, K_BG);
             } else
-                cv_round(x, SG_MUTE_Y, 20, 15, 3, c);
-            text_c(x + 10, cap_y(SG_MUTE_Y, 15, &FONT_XS), &FONT_XS, TRACK_NAME[k], m ? K_FAINT : K_BG);
-            x += 22;
+                cv_round(x, SG_MUTE_Y, 18, 15, 3, c);
+            text_c(x + 9, cap_y(SG_MUTE_Y, 15, &FONT_XS), &FONT_XS, TRACK_NAME[k], m ? K_FAINT : K_BG);
+            x += 20;
         }
     }
     cv_blit(0, MAIN_Y);
@@ -3342,9 +3351,13 @@ static void draw_track(void)
 }
 /* the ten instruments' strips (the pattern's eight, the song's two melodies after a gap, plum): volume, pan; the selected
  * one darker, ink-outlined, its number big under it; muted ones pale. Their sends: the Effects page's */
-#define MX_PITCH 23
-#define MX_W 21
-static int32_t strip_x(int i) { return 3 + i * MX_PITCH + (i >= ARR_TRACKS ? 4 : 0); }
+/* Walkstation: sixteen instruments, eight strips at a time, the band's (D1..C4) or the tracks' (M1..M8): whichever
+ * the selected one is of (ALGORITHM walks across both); the strips' names say which */
+#define MX_PITCH 29
+#define MX_W 27
+static int strip_bank(void) { return sel_trk() >= ARR_TRACKS; }
+static int strip_shown(int i) { return (i >= ARR_TRACKS) == strip_bank(); }
+static int32_t strip_x(int i) { return 5 + (i % ARR_TRACKS) * MX_PITCH; }
 static uint16_t strip_colour(int i)
 {
     return trk_muted(i) ? K_LINE : i >= ARR_TRACKS ? K_PLUM : K_TEXT;
@@ -3387,10 +3400,12 @@ static void draw_mixer(void)
     for (i = 0; i < ARR_ALLTRK; i++) {
         const arr_trk_t *t = strip_trk(i, &lb);
         int32_t x = strip_x(i), w = MX_W, vh = 58 * t->vol / 127;
+        if (!strip_shown(i))
+            continue;
         strip_bg(i, i == sel_trk(), MX_H);
-        cv_round(x + 5, 16, 11, 60, 4, K_BG);   /* volume */
+        cv_round(x + 8, 16, 11, 60, 4, K_BG);   /* volume */
         if (vh > 0)
-            cv_round(x + 5, 16 + 60 - vh - 1, 11, vh, 4, strip_colour(i));
+            cv_round(x + 8, 16 + 60 - vh - 1, 11, vh, 4, strip_colour(i));
         cv_rect(x + 3, 84, w - 6, 2, K_LINE);   /* pan */
         cv_round(x + 3 + (w - 10) * t->pan / 127, 81, 4, 8, 2, K_TEXT);
     }
@@ -3420,13 +3435,15 @@ static void draw_tone(void)
         const arr_trk_t *t = strip_trk(i, &lb);
         int32_t x = strip_x(i), w = MX_W, b = arr_bright(t), r = arr_reso(t);
         int32_t bh = 70 * b / 127, rh = 70 * r / 127;
+        if (!strip_shown(i))
+            continue;
         strip_bg(i, i == sel_trk(), MX_H);
-        cv_round(x + 3, 16, 6, 72, 3, K_BG);    /* brightness */
-        cv_round(x + 12, 16, 6, 72, 3, K_BG);   /* resonance */
+        cv_round(x + 6, 16, 6, 72, 3, K_BG);    /* brightness */
+        cv_round(x + 15, 16, 6, 72, 3, K_BG);   /* resonance */
         if (bh > 0)
-            cv_round(x + 3, 16 + 72 - bh - 1, 6, bh, 3, strip_colour(i));
+            cv_round(x + 6, 16 + 72 - bh - 1, 6, bh, 3, strip_colour(i));
         if (rh > 0)
-            cv_round(x + 12, 16 + 72 - rh - 1, 6, rh, 3, trk_muted(i) ? K_LINE : K_FAINT);
+            cv_round(x + 15, 16 + 72 - rh - 1, 6, rh, 3, trk_muted(i) ? K_LINE : K_FAINT);
         cv_rect(x + 2, 16 + 72 - 36, w - 4, 1, K_FAINT); /* 64: neutral */
     }
     {   /* the selected strip's brightness and resonance, big, under it (as its two bars) */
@@ -3444,7 +3461,7 @@ static void draw_master(void)
 {
     int s = pslot(), i;
     arr_trk_t lb;
-    uint32_t h = hash(2166136261u, 0x3A000u | (uint32_t)s);
+    uint32_t h = hash(2166136261u, 0x3A000u | (uint32_t)s | (uint32_t)strip_bank() << 8);
     char t[32];
     for (i = 0; i < ARR_ALLTRK; i++) {
         const arr_trk_t *tr = strip_trk(i, &lb);
@@ -3457,13 +3474,15 @@ static void draw_master(void)
     for (i = 0; i < ARR_ALLTRK; i++) {
         const arr_trk_t *tr = strip_trk(i, &lb);
         int32_t x = strip_x(i), rh = 76 * tr->rev / 127, chh = 76 * tr->cho / 127;
+        if (!strip_shown(i))
+            continue;
         strip_bg(i, 0, 98);
-        cv_round(x + 3, 16, 6, 78, 3, K_BG);    /* reverb send */
-        cv_round(x + 12, 16, 6, 78, 3, K_BG);   /* chorus send */
+        cv_round(x + 6, 16, 6, 78, 3, K_BG);    /* reverb send */
+        cv_round(x + 15, 16, 6, 78, 3, K_BG);   /* chorus send */
         if (rh > 0)
-            cv_round(x + 3, 16 + 78 - rh - 1, 6, rh, 3, trk_muted(i) ? K_LINE : i >= ARR_TRACKS ? K_PLUM : K_TEXT);
+            cv_round(x + 6, 16 + 78 - rh - 1, 6, rh, 3, trk_muted(i) ? K_LINE : i >= ARR_TRACKS ? K_PLUM : K_TEXT);
         if (chh > 0)
-            cv_round(x + 12, 16 + 78 - chh - 1, 6, chh, 3, trk_muted(i) ? K_LINE : K_FAINT);
+            cv_round(x + 15, 16 + 78 - chh - 1, 6, chh, 3, trk_muted(i) ? K_LINE : K_FAINT);
     }
     {   /* the key: whose sends, which bar is which */
         int32_t x;
