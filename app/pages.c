@@ -4557,7 +4557,10 @@ static void draw_footer(void)
     int list = lst.open && !ui.card && !home_shown(), ne = 0, split = -1, k;
     const felucca_font_t *job = &FONT_S;
     bot_t p;
-    uint32_t h = hash(2166136261u, (uint32_t)list);
+    /* Walkstation: no printed hints. The two bottom lines stay empty on an everyday page; they still speak where
+     * something is asked of you (a list, a question, HOME held, a help card, MEMORY FULL, REC's kept type) */
+    int plain = !list && !ui.ask && !home_shown() && !ui.card && !ui.follow_hint && !(plat_ms() < ui.slots_until);
+    uint32_t h = hash(2166136261u, (uint32_t)list | (uint32_t)plain << 1);
     page_footer(t);
     enc_line(e);
     if (list)
@@ -4569,6 +4572,11 @@ static void draw_footer(void)
     if (h == ui.sig[4])
         return;
     ui.sig[4] = h;
+    if (plain) {
+        cv_begin(240, 2 * BOT_LH, K_BG);
+        cv_blit(0, ENC_Y);
+        return;
+    }
     /* the words a size up; where nothing fits (a long hint), the encoders' last parts left out, then XS (a bug: below) */
     for (int f = 0; f < 2 && split < 0; f++)
         for (int drop = 0; drop <= ne0(e) && split < 0; drop++) {
