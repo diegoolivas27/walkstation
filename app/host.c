@@ -168,6 +168,10 @@ int app_expect(const char *what, int *got_out)
                                     : (what[3] == 'l' ? view.ev[i].len : view.ev[i].vel);
     } else if (!strcmp(what, "step_val"))         /* the step's value, gate and velocity (their options' numbers) */
         got = stp.val;
+    else if (!strcmp(what, "swing_type"))         /* the song's swing: 0 off, 1 sixteenths, 2 eighths; its rate 1..7 */
+        got = !SONG_F_SWING_RATE(csong()->flags) ? 0 : csong()->flags & SONG_F_SWING_8 ? 2 : 1;
+    else if (!strcmp(what, "swing_rate"))
+        got = (int)SONG_F_SWING_RATE(csong()->flags);
     else if (!strcmp(what, "step_gate"))
         got = stp.gate;
     else if (!strcmp(what, "step_vel"))

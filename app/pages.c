@@ -4111,6 +4111,16 @@ static void edit_knobs(knob_t *k)
     case P_TONE:
         kn(&k[0], "Bright", arr_bright(t), 127);
         kn(&k[1], "Reso", arr_reso(t), 127);
+        {   /* Walkstation: the song's swing (ui.c swing_knob) */
+            const song_t *g = csong();
+            int r = (int)SONG_F_SWING_RATE(g->flags);
+            kv(&k[2], "Swing", !r ? "off" : g->flags & SONG_F_SWING_8 ? "1/8" : "1/16", !r ? 0 : g->flags & SONG_F_SWING_8 ? 2 : 1, 2);
+            if (r) {
+                cat_s(itoa_u(50u + 4u * (uint32_t)r, b), "%");
+                kv(&k[3], "Rate", b, r, 7);
+            } else
+                kv(&k[3], "Rate", "-", 0, 0);
+        }
         break;
     case P_MASTER:
         kv(&k[0], "Reverb", REV_SHORT[proj.rev_type <= 4u ? proj.rev_type : 0], proj.rev_type, 4);

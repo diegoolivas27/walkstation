@@ -190,6 +190,10 @@ typedef struct {
     lead_trk_t lead[ARR_LEADS];          /* LD1, LD2's sounds (their notes: leads_t, in the shared slots) */
 } song_t;
 #define SONG_F_TEMPO 1u                  /* its tempo was set by hand: a style picked keeps it */
+#define SONG_F_SWING_RATE(f) ((f) >> 1 & 7u)   /* Walkstation: bits 1-3 the swing's rate (0: off), bit 4 eighths (else
+                                                * sixteenths); 0 in songs saved before: no swing */
+#define SONG_F_SWING_8 0x10u
+#define SONG_F_SWING_MASK 0x1Eu
 /* the four songs' settings and rows (OBJ_SONGS), and each song's 16 loops (its progressions: its own; in RAM the
  * selected song's, loops_part_t) packed in the rest of the object (loops.h loops_pack: only the loops not as a song
  * starts them, each only its chord changes). The four songs share one pool, prog[]: song n's bytes after songs
@@ -432,6 +436,11 @@ extern volatile uint8_t arr_rec_wait;
 extern volatile uint16_t arr_rec_bars;
 void arr_key(int note, int on, int vel);
 void arr_set_quant(int q);                       /* ARR_Q_*, ARR_Q_16 at init */
+/* Walkstation: swing, a play effect: the notes stay as written and are played later. Of every pair of `unit` ticks
+ * (120: sixteenths, 240: eighths; 0: off) the second starts at 50 + 4 x rate per cent of the pair (rate 1..7: 54 ..
+ * 78 %; 4, 66 %: a triplet's), the notes between moved in proportion. The band's and the tracks'. A song's is kept in
+ * its flags (SONG_F_SWING*, below) */
+void arr_set_swing(int unit, int rate);
 /* the playing pattern's track: its notes removed (while that slot is being stored: right after) */
 void arr_erase_track(int trk);
 /* a slot's pattern as it is now, recordings included (main loop); returns its arr_dirty count, which counts

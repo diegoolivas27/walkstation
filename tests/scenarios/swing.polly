@@ -1,0 +1,37 @@
+# WALKSTATION, swing (a play effect: the notes as written, played later). Mixer tone's KNOB 3 SWING: off, 1/16, 1/8;
+# KNOB 4 RATE: 54 .. 78 % (from off: a triplet's 66 %). The song's own, kept with it; off in a new song.
+wait 300
+spin K2 15
+expect tempo 120
+expect swing_type 0
+tap LFO
+expect page 10
+turn SELECT 1
+expect page 11
+spin K4 1
+expect swing_rate 0
+spin K3 1
+expect swing_type 1
+expect swing_rate 4
+spin K3 1
+expect swing_type 2
+spin K3 1
+expect swing_type 2
+spin K4 1
+expect swing_rate 5
+spin K4 -1
+expect swing_rate 4
+wait 200
+shot swing.png
+tap HOME
+tap PLAY
+wait 4100
+tap PLAY
+wait 300
+# off again: the rate goes with it
+tap LFO
+turn SELECT 1
+spin K3 -1
+spin K3 -1
+expect swing_type 0
+expect swing_rate 0

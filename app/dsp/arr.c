@@ -38,7 +38,7 @@ volatile uint32_t arr_pre;
 
 /* ------------------------------------------------------------ commands --- */
 enum { C_PLAY, C_TEMPO, C_CHORD, C_SECTION, C_MUTE, C_MOUT, C_CLOCK, C_MODE, C_TRANSPOSE, C_LIVE,
-       C_REC, C_NOTE, C_QUANT, C_ERASE, C_CLICK, C_COUNT };
+       C_REC, C_NOTE, C_QUANT, C_ERASE, C_CLICK, C_COUNT, C_SWING };
 #define QN 64u
 static uint32_t q[QN], qb[QN];
 static volatile uint32_t q_w, q_r;
@@ -144,6 +144,10 @@ void arr_click(int mode, int rec)
 }
 void arr_count_in(uint32_t beat) { post(C_COUNT, 0, beat); }
 void arr_set_quant(int q) { post(C_QUANT, (uint32_t)(q >= 0 && q < ARR_NQ ? q : ARR_Q_16), 0); }
+void arr_set_swing(int unit, int rate)
+{
+    post(C_SWING, (uint32_t)(unit == 120 || unit == 240 ? unit : 0), (uint32_t)(rate > 0 && rate < 8 ? rate : 0));
+}
 void arr_erase_track(int trk)
 {
     if (trk >= 0 && trk < ARR_TRACKS)
@@ -424,6 +428,46 @@ static void note_end(track_t *t, int i)            /* the note-off goes to the n
     off_out(h);
     held_remove(t, i);
 }
+static void note_start(int ti, int in, int out, int vel, int chan, int len);
+/* Walkstation: swing (arr.h arr_set_swing). A note due at place p of its bar is started sw_delay(p) ticks later: none
+ * on the pair's first beat, the most on its second, in proportion between (so no two notes change order). The notes
+ * waiting: a short queue, counted down a tick at a time (full: the note at once); dropped at a stop */
+#define SW_Q 24
+static uint8_t sw_unit, sw_rate, sw_n;
+static struct { uint8_t ti, in, out, vel, chan; uint16_t len, left; } sw_q[SW_Q];
+static uint32_t sw_delay(uint32_t p)
+{
+    uint32_t u = sw_unit, d, ph;
+    if (!u || !sw_rate)
+        return 0;
+    d = 2u * u * (uint32_t)sw_rate * 4u / 100u;
+    ph = p % (2u * u);
+    return ph < u ? d * ph / u : d * (2u * u - ph) / u;
+}
+static void sw_start(uint32_t p, int ti, int in, int out, int vel, int chan, int len)
+{
+    uint32_t d = sw_delay(p);
+    if (!d || sw_n >= SW_Q) {
+        note_start(ti, in, out, vel, chan, len);
+        return;
+    }
+    sw_q[sw_n].ti = (uint8_t)ti;
+    sw_q[sw_n].in = (uint8_t)in;
+    sw_q[sw_n].out = (uint8_t)out;
+    sw_q[sw_n].vel = (uint8_t)vel;
+    sw_q[sw_n].chan = (uint8_t)chan;
+    sw_q[sw_n].len = (uint16_t)(len > 0xFFFF ? 0xFFFF : len);
+    sw_q[sw_n++].left = (uint16_t)d;
+}
+static void sw_due(void)
+{
+    for (int i = 0; i < sw_n;)
+        if (--sw_q[i].left == 0) {
+            note_start(sw_q[i].ti, sw_q[i].in, sw_q[i].out, sw_q[i].vel, sw_q[i].chan, sw_q[i].len);
+            sw_q[i] = sw_q[--sw_n];
+        } else
+            i++;
+}
 static void track_off(track_t *t)
 {
     while (t->nh)
@@ -472,6 +516,7 @@ static void all_off(void)
     for (int t = 0; t < ARR_ALLTRK; t++)
         track_off(&tk[t]);
     track_off(&ck);
+    sw_n = 0;                                      /* (the swung notes still waiting: not played) */
 }
 
 /* ---------------------------------------------------------- controllers --- */
@@ -1311,7 +1356,7 @@ static void lead_tick(int play)
             continue;
         out = e->note + lead_shift(chord.root, lead_root(e));
         if (out >= 0 && out <= 127)
-            note_start(ARR_LD1 + t, e->note, out, e->vel, ld->trk[t].chan & 15, (int)lead_len(e));
+            sw_start(lead_pos(e), ARR_LD1 + t, e->note, out, e->vel, ld->trk[t].chan & 15, (int)lead_len(e));
     }
     ld_from = rt + 1;
 }
@@ -1949,7 +1994,7 @@ static void bank_events(int play)
             out = xpose(&tr->x, &tk[t].xs, e->key & 127, chord);
             vel = (int)((uint32_t)e->vel * S->trk[t].vscale >> 7);
             if (out >= 0)
-                note_start(t, e->key & 127, out, vel < 1 ? 1 : vel > 127 ? 127 : vel, tr->chan & 15, e->gate);
+                sw_start(pp, t, e->key & 127, out, vel < 1 ? 1 : vel > 127 ? 127 : vel, tr->chan & 15, e->gate);
         }
         tk[t].nx = (uint16_t)n;
         tk[t].cx = (uint16_t)c;
@@ -1985,7 +2030,7 @@ static void events(int play)
                 continue;
             out = trk_xpose(tr, &tk[t].xs, ev->note, chord);
             if (out >= 0)
-                note_start(t, ev->note, out, ev->vel, tr->chan & 15, ev->len);
+                sw_start(pos, t, ev->note, out, ev->vel, tr->chan & 15, ev->len);
         }
         tk[t].nx = (uint16_t)n;
         if (n < e && p->ev[n].tick < nx)
@@ -2049,6 +2094,8 @@ static void tick(int play)
         clk_div = 0;
     if ((int32_t)(next_end - arr_ticks) <= 0)      /* notes ending first */
         ends_due();
+    if (sw_n && play)                              /* (Walkstation: the swung notes now due) */
+        sw_due();
     if (pos % ARR_PPQ == 0) {                      /* a beat line (first_tick: pos 0) */
         if (!first_tick)
             beat_now++;
@@ -2289,6 +2336,10 @@ static void drain(void)
             break;
         case C_NOTE: key_event((int)(a & 0x7Fu), (int)(a >> 8 & 0x7Fu)); break;
         case C_QUANT: quant = (uint8_t)a; break;
+        case C_SWING:
+            sw_unit = (uint8_t)a;
+            sw_rate = (uint8_t)b;
+            break;
         case C_CLICK:
             ck_mode = (uint8_t)a;
             ck_rec = (uint8_t)b;

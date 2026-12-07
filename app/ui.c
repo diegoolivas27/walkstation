@@ -32,6 +32,7 @@
 static void ne_key(int note);                   /* Notes, the note editor (editor.c, included below) */
 static void ne_key_up(void);
 static void ne_knob(int kn, int32_t e);
+static void swing_apply(void);                 /* (Walkstation: the song's swing to the engine) */
 static void ne_delete(void);
 
 /* the screen reader (announce.c; fm1-reader): a message is sent as it is said (speak(), below, leaves that frame be) */
@@ -649,6 +650,7 @@ static void song_load(void)
         slot_load(s, sg->style[s]);
     arr_set_tempo(sg->tempo);
     arr_set_transpose(sg->transpose);
+    swing_apply();
     if (app.row >= ARR_ROWS)
         app.row = 0;
     mode_set(app.mode);                          /* (FREE / LOOP: the song's mutes sent) */
@@ -797,6 +799,31 @@ static void song_touched(void)
 /* every write into the loops (sloops.loop[]) or a song's rows: the render reads them on beat and bar lines,
  * arr_edit(1) holds it off; done (0), the songs and the song's loops are unsaved (the loops take a slot only when they
  * no longer fit the songs' pool: MEMORY FULL said then) */
+/* Walkstation: the song's swing (arr.h arr_set_swing, SONG_F_SWING*): Mixer tone's KNOB 3 SWING (off, sixteenths,
+ * eighths) and KNOB 4 RATE (54 .. 78 %; from off, a triplet's 66 % first). A play effect: no note is rewritten */
+static void swing_apply(void)
+{
+    const song_t *g = csong();
+    int r = (int)SONG_F_SWING_RATE(g->flags);
+    arr_set_swing(r ? (g->flags & SONG_F_SWING_8 ? 240 : 120) : 0, r);
+}
+static void swing_knob(int k, int32_t e)
+{
+    song_t *g = csong();
+    int r = (int)SONG_F_SWING_RATE(g->flags), eighth = (g->flags & SONG_F_SWING_8) != 0;
+    int type = !r ? 0 : eighth ? 2 : 1, was = g->flags;
+    if (k == 0) {
+        type = clampi(type + (e > 0 ? 1 : -1), 0, 2);
+        r = !type ? 0 : r ? r : 4;
+        eighth = type == 2;
+    } else if (r)
+        r = clampi(r + (e > 0 ? 1 : -1), 1, 7);
+    g->flags = (uint8_t)((g->flags & ~SONG_F_SWING_MASK) | (uint32_t)r << 1 | (eighth ? SONG_F_SWING_8 : 0u));
+    if (g->flags == was)
+        return;
+    song_touched();
+    swing_apply();
+}
 static void songs_write(int on)
 {
     arr_edit(on);
@@ -3973,7 +4000,8 @@ static void lead_knob(int k, int32_t e)
             uint8_t *v = k == 0 ? &l->bright : &l->reso;
             int to = clampi((*v ^ 64) + accel(EN_K1 + k, e), 0, 127);
             lsnd_set(v, to ^ 64, 0, 127);
-        }
+        } else
+            swing_knob(k - 2, e);
         break;
     default: break;
     }
@@ -4057,7 +4085,8 @@ static void edit_knob(int k, int32_t e)
             uint8_t *v = k == 0 ? &t->bright : &t->reso;
             int to = clampi((*v ^ 64) + accel(EN_K1 + k, e), 0, 127);
             trk_set(v, to ^ 64, 0, 127);
-        }
+        } else
+            swing_knob(k - 2, e);
         break;
     case P_MASTER: {
         uint8_t *v = k == 0 ? &proj.rev_type : k == 1 ? &proj.rev_level : k == 2 ? &proj.cho_type : &proj.cho_level;
@@ -4790,6 +4819,7 @@ static void do_undo(int redo)
                 if (ujs.slot == j)
                     arr_pattern_copy(j, &uj_pat);
             }
+        swing_apply();                          /* (an undo may bring the song's swing back) */
         if (g->tempo != was.tempo)
             arr_set_tempo(g->tempo);
         if (g->transpose != was.transpose)
