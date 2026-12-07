@@ -670,7 +670,7 @@ static void draw_header(void)
                                        (uint32_t)ext << 12 | (uint32_t)sel << 13 | (uint32_t)ask << 14 |
                                        (uint32_t)csong()->tempo << 16);
     h = hash(h, (uint32_t)proj.song | (uint32_t)slots << 24 | (uint32_t)nfree << 25 | (uint32_t)ts.on << 30);
-    h = hash(h, (uint32_t)cnt | (uint32_t)(batt() + 1) << 8);
+    h = hash(h, (uint32_t)cnt | (uint32_t)(batt() + 1) << 8 | (uint32_t)app_lead() << 16);
     if (msg)
         h = hash(h, ui.msg_until ^ (uint32_t)ui.msg_no << 31);
     for (const char *c = ui.ask_q; ask && *c; c++)
@@ -726,13 +726,17 @@ static void draw_header(void)
             segs(8, 4, &FONT_B, t, K_TEXT);
         } else {
             int32_t x = 8;
-            if (ui.page != P_HOME) {                 /* the button that opens it, a keycap before the name ("[SEQ] Band") */
-                const char *bn = BTN_LABEL[PAGE_BTN[page_group(ui.page)].btn];
-                int32_t w = text_w(&FONT_XS, bn) + 6;
-                cv_round(x, 6, w, 13, 2, K_DIM);
-                cv_round(x + 1, 7, w - 2, 11, 1, K_BG);
-                cv_text(x + 3, cap_y(6, 13, &FONT_XS), &FONT_XS, bn, K_DIM);
-                x += w + 6;
+            /* Walkstation: which half of the instrument the page is of, before its name, underlined: SONG (the song,
+             * its chords, its tracks, the mixer) or PATTERN (a groove's instruments, its notes, the style). Home, Setup
+             * and Status are of neither. (Polly: the keycap of the button that opens the page) */
+            if (ui.page != P_HOME && ui.page != P_SETUP && ui.page != P_PANEL) {
+                int pat = ui.page == P_PATTERN || ui.page == P_PATSET || ui.page == P_STYLE || ui.page == P_STYLE2 ||
+                          ((ui.page == P_NOTES || ui.page == P_TRACK || ui.page == P_TRACK2) && !app_lead());
+                const char *bn = pat ? "PATTERN" : "SONG";
+                int32_t w = text_w(&FONT_XS, bn);
+                cv_text(x, cap_y(5, 13, &FONT_XS), &FONT_XS, bn, K_DIM);
+                cv_rect(x, 19, w, 2, K_TEXT);
+                x += w + 7;
             }
             x = cv_text(x, 4, &FONT_B, PAGE_NAME[ui.page], K_TEXT);
             if (ui.page == P_HOME) {                 /* "Home S1" (the tag starts there too) */
