@@ -274,7 +274,7 @@ enum { LK_KNOB, LK_MORE, LK_NAME, LK_ACTION, LK_PICK, LK_SUB, LK_SLOT };
 enum { A_LOAD_PROG, A_CLEAR_LOOP, A_PLAY_FROM, A_INSERT_ROW, A_DELETE_ROW, A_CLEAR_SONG, A_COPY_SONG, A_ERASE_TRACK,
        A_CLEAR_PATTERN, A_BACK_TO_STYLE, A_ERASE_LEAD_ROW, A_ERASE_LEAD, A_QUANT_LEAD_ROW, A_COPY_LEAD, A_MATCH_BARS, A_SLOTS,
        A_CLEAR_CHORD, A_STEP, A_STYLE_TEMPO, A_FACTORY_RESET, A_NEW_SONG, A_USB_AUDIO, A_PC_AUDIO, A_BT_AUDIO,
-       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, A_JOB_SHIFT, A_JOB_CRESC, A_JOB_COPY, A_JOB_MIX, NACTIONS };
+       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, A_JOB_SHIFT, A_JOB_CRESC, A_JOB_COPY, A_JOB_MIX, A_PH_STYLE, A_PH_LOAD, NACTIONS };
 static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PROGRESSION", "PLAY FROM SECTION",
                                                   "INSERT SECTION", "DELETE SECTION", "CLEAR SECTIONS", "COPY SONG TO",
                                                   "CLEAR C", "CLEAR", "BACK TO STYLE", "CLEAR M IN SECTION",
@@ -283,13 +283,55 @@ static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PRO
                                                   "FACTORY RESET", "NEW SONG", "USB AUDIO",
                                                   "COMPUTER AUDIO", "BT AUDIO", "AUDIO DEVICE", "BT MIDI", "DEVICE",
                                                   "LOOK AGAIN", "FORGET", "VELOCITY M", "GATE M", "TRANSPOSE M", "SHIFT M", "CRESCENDO M",
-                                                  "COPY M TO TRACK", "MIX M INTO TRACK"};
+                                                  "COPY M TO TRACK", "MIX M INTO TRACK", "PHRASE STYLE", "PHRASE"};
 /* Walkstation: the jobs' amounts (a track's notes in a section: ui.c act_job), picked with ALGORITHM on their rows:
  * velocity -60 .. +60, gate 10 .. 200 %, transpose -24 .. +24 semitones, shift -960 .. +960 ticks (480 a quarter
  * note), crescendo -60 .. +60 (the velocity change reached at the section's end). Kept until power-off.
  * job_to: the track COPY / MIX write to (0..ARR_LEADS-1: never the one selected) */
 static int16_t job_val[5] = {10, 80, 12, 120, 30};
 static uint8_t job_to = 1;
+/* Walkstation: the phrase library (after the QY100's preset phrases): one instrument's line from any factory style's
+ * section, put into the selected instrument of the groove playing. A phrase is (style, section, instrument): ph_sty,
+ * ph_part = section * 8 + instrument. phr: the style's section it is read from (arr_factory_pattern), ph_have what it
+ * holds (style * 6 + section + 1; 0 nothing). A drum line goes to a drum instrument only, the others to the others;
+ * the bar's beats must match */
+static uint8_t ph_sty, ph_part, ph_have;
+static int pslot(void);
+static pattern_t phr PLAT_POOL;
+static int ph_styles(void)
+{
+    int n = 0;
+    while (n < ARR_MAX_FACTORY && *arr_style_name(n))
+        n++;
+    return n;
+}
+static int ph_ok(int sty, int part)              /* a phrase the selected instrument can take; phr then holds its section */
+{
+    int sec = part / ARR_TRACKS % ARR_NSECT, t = part % ARR_TRACKS, s = pslot(), me = proj.trk & 7;
+    if (ph_have != sty * ARR_NSECT + sec + 1) {
+        ph_have = 0;
+        if (arr_factory_pattern(ARR_FACTORY0 + sty * ARR_NSECT + sec, &phr) < 0)
+            return 0;
+        ph_have = (uint8_t)(sty * ARR_NSECT + sec + 1);
+    }
+    return phr.trk[t].count && phr.beats == app.hdr[s].beats && (phr.trk[t].chan == 9) == (app.trk[s][me].chan == 9);
+}
+static int ph_turn(int d)                        /* the next phrase of the style that fits (d 0: this one, else the
+                                                  * next); 0 none in the style */
+{
+    int n = ARR_NSECT * ARR_TRACKS, p = ph_part % n;
+    for (int i = 0; i < n; i++) {
+        if (i || d)
+            p = (p + (d < 0 ? n - 1 : 1)) % n;
+        if (ph_ok(ph_sty, p)) {
+            ph_part = (uint8_t)p;
+            return 1;
+        }
+        if (!d && !i)
+            d = 1;
+    }
+    return 0;
+}
 #define LIST_ROWS 24
 #define LIST_SHOWN 10                                /* rows on screen (the list covers the knobs) */
 static struct {
@@ -4578,7 +4620,7 @@ static void page_footer(char *t)
         cat_s(t, k == LK_NAME ? "ALGO letter|SEL next|HOME back"
                : k == LK_ACTION && lst.row[lst.sel].id == A_BT_DEV ? "SELECT move|SEL play|HOME back"
                : k == LK_ACTION ? "SELECT move|SEL do it|HOME back"
-               : k == LK_PICK && (lst.row[lst.sel].id == A_STEP || lst.row[lst.sel].id == A_USB_AUDIO ||
+               : k == LK_PICK && (lst.row[lst.sel].id == A_STEP || lst.row[lst.sel].id == A_PH_STYLE || lst.row[lst.sel].id == A_USB_AUDIO ||
                                   lst.row[lst.sel].id == A_PC_AUDIO || lst.row[lst.sel].id == A_BT_AUDIO ||
                                   lst.row[lst.sel].id == A_BT_MIDI)
                  ? "SELECT move|ALGO set|HOME back"
@@ -5195,6 +5237,22 @@ static void list_build(void)
             cat_s(cat_s(cat_s(cl, ACTION_NAME[A_CLEAR_PATTERN]), " "), SECT_NAME[pslot() + 1]);
             upcase(cl);
             cat_s(cat_s(ct, "CLEAR "), TRACK_NAME[sel_trk()]);
+            {   /* Walkstation: PHRASE STYLE (ALGORITHM: the style), PHRASE TO C1 (ALGORITHM: its section and
+                 * instrument; SEL: into the instrument) */
+                static char pn[16], pv[16];
+                int ns = ph_styles();
+                if (ns) {
+                    if (ph_sty >= ns)
+                        ph_sty = 0;
+                    list_add(ACTION_NAME[A_PH_STYLE], arr_style_name(ph_sty), LK_PICK, A_PH_STYLE);
+                    cat_s(cat_s(pn, "PHRASE TO "), TRACK_NAME[sel_trk()]);
+                    if (ph_turn(0))
+                        cat_s(cat_s(cat_s(pv, SECT_NAME[ph_part / ARR_TRACKS + 1]), " "), TRACK_NAME[ph_part % ARR_TRACKS]);
+                    else
+                        cat_s(pv, "none");
+                    list_add(pn, pv, LK_PICK, A_PH_LOAD);
+                }
+            }
             list_add(ct, 0, LK_ACTION, A_ERASE_TRACK);
             list_add(cl, 0, LK_ACTION, A_CLEAR_PATTERN);
             list_add(ACTION_NAME[A_BACK_TO_STYLE], 0, LK_ACTION, A_BACK_TO_STYLE);

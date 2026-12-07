@@ -473,6 +473,17 @@ int app_expect(const char *what, int *got_out)
         got = dbg_pat.trk[(atoi(what + 3) - 1) & 7].program + 1;
     } else if (!strncmp(what, "trk", 3) && strstr(what, "_mute"))   /* trkN_mute: track N muted (the song's) */
         got = trk_muted(atoi(what + 3) - 1);
+    else if (!strncmp(what, "trk", 3) && strstr(what, "_count")) {   /* trkN_count / _type: the playing slot's track N's
+                                                 * notes, its chord type (Walkstation: the phrase library) */
+        arr_pattern_copy(sect_slot(arr_sect), &dbg_pat);
+        got = dbg_pat.trk[(atoi(what + 3) - 1) & 7].count;
+    } else if (!strncmp(what, "trk", 3) && strstr(what, "_type")) {
+        arr_pattern_copy(sect_slot(arr_sect), &dbg_pat);
+        got = dbg_pat.trk[(atoi(what + 3) - 1) & 7].x.type;
+    } else if (!strcmp(what, "ph_sty"))
+        got = ph_sty;
+    else if (!strcmp(what, "ph_part"))
+        got = ph_part;
     else if (!strncmp(what, "ptrk", 4) && strstr(what, "_mute")) {   /* ptrkN_mute: the playing slot's pattern's own */
         arr_pattern_copy(sect_slot(arr_sect), &dbg_pat);
         got = dbg_pat.trk[(atoi(what + 4) - 1) & 7].mute;

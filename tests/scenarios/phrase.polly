@@ -1,0 +1,51 @@
+# WALKSTATION, the phrase library (after the QY100's preset phrases): one instrument's line from any factory style's
+# section into the selected instrument of the groove playing. SEL's list on a groove's instrument: PHRASE STYLE
+# (ALGORITHM: the style), PHRASE TO C1 (ALGORITHM: the style's next phrase that fits; SEL: load it, asked first when
+# the instrument has notes). One undo step.
+wait 500
+tap SEQ
+tap EDIT
+wait 100
+# C1 (track 5) of Pop's Groove A: 21 notes, Chord 1 (type 2); the bass (track 4): 10 notes, type 4
+expect trk5_count 21
+expect trk5_type 2
+expect trk4_count 10
+tap SEL
+spin SELECT 20
+spin SELECT -5
+expect list_sel 6
+# the style: Pop > Bossa (4 on)
+spin ALGO 4
+expect ph_sty 4
+spin SELECT 1
+expect list_sel 7
+wait 100
+shot phrase_list.png
+# the first phrase of Bossa that fits a pitched instrument; the next one
+expect ph_part 3
+spin ALGO 1
+# (the intro's C1)
+expect ph_part 4
+tap SEL
+expect asking 1
+wait 100
+shot phrase_ask.png
+tap SEL
+wait 50
+expect asking 0
+expect trk5_count 36
+expect trk5_type 2
+# (Bossa's nylon guitar, GM 25)
+expect trk5_program 25
+# the bass untouched
+expect trk4_count 10
+wait 100
+shot phrase_done.png
+# undo: C1 as it was
+press HOME
+tap REC
+release HOME
+wait 50
+expect msgtext_is_UNDO_PHRASE 1
+expect trk5_count 21
+expect trk5_type 2

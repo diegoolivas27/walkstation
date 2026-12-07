@@ -3087,6 +3087,81 @@ static void act_quant_lead(void)
     say("QUANTISED", a);
 }
 
+/* Walkstation: PHRASE TO C1 (pages.c: the phrase library): the phrase picked (a factory style's section's instrument)
+ * in place of the selected instrument's notes in the groove playing, asked first when it has some. Its bars repeat to
+ * fill the groove's (a longer phrase: its first bars); the instrument takes the phrase's chord type and limits, and
+ * its sound when it is not a drum's; its channel, level and effects stay. One undo step */
+static void do_phrase(void)
+{
+    int s = ui.tgt.slot, t = ui.tgt.trk & 7, st = ph_part % ARR_TRACKS, done = 0, full = 0;
+    char b[24];
+    if (eslot() != s) {
+        say_no("NOT LOADED", "GROOVE CHANGED");
+        return;
+    }
+    if (!ph_ok(ph_sty, ph_part))                 /* (phr: the phrase's section again) */
+        return;
+    edits_flush();
+    undo_commit();                               /* (what came before: a step of its own) */
+    undo_hint("PHRASE");
+    app.trk[s][t].x = phr.trk[st].x;
+    if (phr.trk[st].chan != 9)
+        app.trk[s][t].program = phr.trk[st].program;
+    edited(s);                                   /* (a style's section: a user pattern first) */
+    edits_flush();
+    for (int tries = 0; tries < 8 && !done && !full; tries++) {
+        uint16_t d = arr_pattern_copy(s, &scratch);
+        arr_trk_t *k = &scratch.trk[t];
+        const arr_trk_t *f = &phr.trk[st];
+        uint32_t blen = (uint32_t)(scratch.beats ? scratch.beats : 4) * ARR_PPQ, end = blen * (scratch.bars ? scratch.bars : 1u);
+        int sb = phr.bars ? phr.bars : 1;
+        while (k->count)
+            np_delete(&scratch, t, k->first + k->count - 1);
+        for (uint32_t bar = 0; bar * blen < end && !full; bar++)
+            for (uint32_t i = 0; i < f->count; i++) {
+                const arr_ev_t *x = &phr.ev[f->first + i];
+                uint32_t tick = bar * blen + x->tick % blen, len = x->len;
+                if (x->tick / blen != bar % (uint32_t)sb)
+                    continue;
+                if (len > end - tick)
+                    len = end - tick;
+                if (np_insert(&scratch, t, tick, len, x->note, x->vel) < 0) {
+                    full = 1;
+                    break;
+                }
+            }
+        if (!full && arr_store_pattern(s, &scratch, d)) {
+            app.edited[s] = 1;
+            done = 1;
+        }
+    }
+    app.gen++;
+    mark_dirty();
+    undo_commit();                               /* one step */
+    if (full) {
+        say_no("GROOVE FULL", "600 NOTES");
+        return;
+    }
+    cat_s(cat_s(cat_s(cat_s(b, arr_style_name(ph_sty)), " "), TRACK_NAME[st]), " > ");
+    cat_s(b + slen(b), TRACK_NAME[t]);
+    say("PHRASE", b);
+}
+static void act_phrase(void)
+{
+    char q[16];
+    int t = ui.tgt.trk & 7;
+    if (!ph_ok(ph_sty, ph_part)) {
+        say_no("PHRASE", "NONE FITS");
+        return;
+    }
+    arr_pattern_copy(ui.tgt.slot, &scratch);
+    if (!scratch.trk[t].count) {
+        do_phrase();
+        return;
+    }
+    cat_s(cat_s(cat_s(q, "REPLACE "), TRACK_NAME[t]), "?");
+    ask(q, do_phrase);
+}
 /* Walkstation: a row's length in ticks: its loop's beats (an empty loop: a bar of 4), REPEAT times */
 static uint32_t row_ticks(int r)
 {
@@ -3764,6 +3839,8 @@ static void action_run(int a)
     case A_JOB_VEL: case A_JOB_GATE: case A_JOB_XPOSE: case A_JOB_SHIFT: case A_JOB_CRESC:
         act_job(a - A_JOB_VEL);
         break;
+    case A_PH_STYLE: break;
+    case A_PH_LOAD: act_phrase(); break;
     case A_JOB_COPY: act_job_copy(0); break;
     case A_JOB_MIX: act_job_copy(1); break;
     case A_MATCH_BARS: bars_to_loop(); break;
@@ -4363,7 +4440,16 @@ static void list_change(int32_t e)
         name_turn(e);
         break;
     case LK_PICK:
-        if (lst.row[lst.sel].id == A_STEP)     /* STEP: beat, half, bar (the keys' step writing) */
+        if (lst.row[lst.sel].id == A_PH_STYLE) {   /* (Walkstation: the phrase's style, its first phrase that fits) */
+            int ns = ph_styles();
+            if (ns) {
+                ph_sty = (uint8_t)(((ph_sty + e) % ns + ns) % ns);
+                ph_part = 0;
+            }
+        } else if (lst.row[lst.sel].id == A_PH_LOAD) {   /* (the style's next phrase that fits, a step a detent) */
+            for (int32_t i = e < 0 ? -e : e; i > 0; i--)
+                ph_turn(d);
+        } else if (lst.row[lst.sel].id == A_STEP)     /* STEP: beat, half, bar (the keys' step writing) */
             app.cstep = (uint8_t)clampi(app.cstep + d, 0, 2);
         else if (lst.row[lst.sel].id == A_USB_AUDIO) {   /* USB AUDIO: follows knob, full (main_fm1.c render_block) */
             if (proj.usb_full != (uint8_t)(d > 0)) {
