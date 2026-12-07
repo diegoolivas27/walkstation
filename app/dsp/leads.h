@@ -35,6 +35,12 @@ int leads_count(const leads_t *l, int r, int trk);
  * `end`, the row's length in ticks, or past it: the line before; end 0: no end); the row kept in order, two notes
  * landing on the same place and pitch: the later kept. Lengths kept. Returns the notes moved (0: nothing changed) */
 int leads_quantise(leads_t *l, int r, int trk, uint32_t grid, uint32_t end);
+/* Walkstation's jobs on row r's notes of track trk (after the QY100's Modify Velocity, Modify Gate Time, Transpose):
+ * LJ_VEL every velocity moved by val (kept 1..127), LJ_GATE every length val per cent of what it was (kept 1..65535
+ * ticks), LJ_XPOSE every note val semitones up (a note that would leave 0..127: left where it is). Returns the notes
+ * changed; the row stays in order */
+enum { LJ_VEL, LJ_GATE, LJ_XPOSE };
+int leads_job(leads_t *l, int r, int trk, int job, int val);
 /* the notes at indexes [from, from + n) removed (a part's: SLOTS' FREE); returns how many */
 int leads_erase_at(leads_t *l, uint32_t from, uint32_t n);   /* notes of row r (-1 every row), track trk (-1 both) */
 /* a row inserted at r (loops.c row_insert): the rows from r one on (the new row has none; a note pushed past the last

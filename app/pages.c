@@ -274,7 +274,7 @@ enum { LK_KNOB, LK_MORE, LK_NAME, LK_ACTION, LK_PICK, LK_SUB, LK_SLOT };
 enum { A_LOAD_PROG, A_CLEAR_LOOP, A_PLAY_FROM, A_INSERT_ROW, A_DELETE_ROW, A_CLEAR_SONG, A_COPY_SONG, A_ERASE_TRACK,
        A_CLEAR_PATTERN, A_BACK_TO_STYLE, A_ERASE_LEAD_ROW, A_ERASE_LEAD, A_QUANT_LEAD_ROW, A_COPY_LEAD, A_MATCH_BARS, A_SLOTS,
        A_CLEAR_CHORD, A_STEP, A_STYLE_TEMPO, A_FACTORY_RESET, A_NEW_SONG, A_USB_AUDIO, A_PC_AUDIO, A_BT_AUDIO,
-       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, NACTIONS };
+       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, NACTIONS };
 static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PROGRESSION", "PLAY FROM SECTION",
                                                   "INSERT SECTION", "DELETE SECTION", "CLEAR SECTIONS", "COPY SONG TO",
                                                   "CLEAR C", "CLEAR", "BACK TO STYLE", "CLEAR M IN SECTION",
@@ -282,7 +282,10 @@ static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PRO
                                                   "MEMORY", "CLEAR CHORD", "STEP", "STYLE TEMPO",
                                                   "FACTORY RESET", "NEW SONG", "USB AUDIO",
                                                   "COMPUTER AUDIO", "BT AUDIO", "AUDIO DEVICE", "BT MIDI", "DEVICE",
-                                                  "LOOK AGAIN", "FORGET"};
+                                                  "LOOK AGAIN", "FORGET", "VELOCITY M", "GATE M", "TRANSPOSE M"};
+/* Walkstation: the jobs' amounts (a track's notes in a section: ui.c act_job), picked with ALGORITHM on their rows:
+ * velocity -60 .. +60, gate 10 .. 200 %, transpose -24 .. +24 semitones. Kept until power-off */
+static int16_t job_val[3] = {10, 80, 12};
 #define LIST_ROWS 24
 #define LIST_SHOWN 10                                /* rows on screen (the list covers the knobs) */
 static struct {
@@ -5148,6 +5151,23 @@ static void list_build(void)
                 itoa_u((uint32_t)lr + 1u, e);
                 itoa_u(ui.pick_lrow + 1u, cat_s(v, "from "));
                 list_add(cp, v, LK_PICK, A_COPY_LEAD);
+            }
+            {   /* Walkstation: VELOCITY / GATE / TRANSPOSE M1 IN SECTION 3, by the amount at the right (ALGORITHM) */
+                static char jn[3][32], jv[3][8];
+                static const char *const JW[3] = {"VELOCITY ", "GATE ", "TRANSPOSE "};
+                for (int j = 0; j < 3; j++) {
+                    char *q = cat_s(cat_s(cat_s(jn[j], JW[j]), TRACK_NAME[sel_trk()]), " SECTION ");
+                    int v = job_val[j];
+                    itoa_u((uint32_t)lr + 1u, q);
+                    q = jv[j];
+                    if (j != 1)
+                        *q++ = v < 0 ? '-' : '+';
+                    q = itoa_u((uint32_t)(v < 0 ? -v : v), q);
+                    if (j == 1)
+                        *q++ = '%';
+                    *q = 0;
+                    list_add(jn[j], jv[j], LK_PICK, A_JOB_VEL + j);
+                }
             }
         } else {
             int lb = keep <= P_TRACK2 ? loop_longer() : 0;

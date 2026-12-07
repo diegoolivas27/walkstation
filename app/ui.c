@@ -3087,6 +3087,36 @@ static void act_quant_lead(void)
     say("QUANTISED", a);
 }
 
+/* Walkstation: a job on the selected track's notes in a section (the one playing, else the Song page's cursor's), by
+ * the amount picked on its row (pages.c job_val): VELOCITY, GATE, TRANSPOSE (leads.h leads_job). One undo step */
+static void act_job(int job)
+{
+    static const char *const DONE[3] = {"VELOCITY CHANGED", "GATE CHANGED", "TRANSPOSED"};
+    static const char *const UNDO[3] = {"VELOCITY", "GATE", "TRANSPOSE"};
+    const song_t *g = csong();
+    int k = (app.lead ? app.lead - 1 : 0) % ARR_LEADS, r = lead_row(), n, before = leads.n, from;
+    char a[24], *e;
+    job = clampi(job, 0, 2);
+    e = cat_s(cat_s(a, TRACK_NAME[ARR_LD1 + k]), " SECTION ");
+    itoa_u((uint32_t)r + 1u, e);
+    if (r >= g->nrows || !leads_count(&leads, r, k)) {
+        say_no(a, "HAS NO NOTES");
+        return;
+    }
+    undo_commit();                               /* (what came before: a step of its own) */
+    from = leads.row0[r];
+    lead_write(1);
+    n = leads_job(&leads, r, k, job, job_val[job]);
+    lead_write(0);
+    if (!n) {
+        say(a, "NOTHING TO CHANGE");
+        return;
+    }
+    lead_changed(from, before);
+    undo_hint(UNDO[job]);
+    undo_commit();                               /* one step */
+    say(DONE[job], a);
+}
 /* COPY LD1 TO ROW 3 (the row playing, else SONG's cursor's) from another row (the list's pick): that row's LD1 notes,
  * as played (their roots kept: they move with row 3's chords), in place of row 3's (asked first when it has some);
  * notes past row 3's end left out. One undo step */
@@ -3657,6 +3687,7 @@ static void action_run(int a)
     case A_ERASE_LEAD: act_erase_lead(0); break;
     case A_QUANT_LEAD_ROW: act_quant_lead(); break;
     case A_COPY_LEAD: act_copy_lead(); break;
+    case A_JOB_VEL: case A_JOB_GATE: case A_JOB_XPOSE: act_job(a - A_JOB_VEL); break;
     case A_MATCH_BARS: bars_to_loop(); break;
     case A_SLOTS:
         slots_open(1);
@@ -4280,7 +4311,14 @@ static void list_change(int32_t e)
         }
         else if (lst.row[lst.sel].id == A_LOAD_PROG)
             ui.pick_prog = (uint8_t)(((ui.pick_prog + e) % NTEMPLATES + NTEMPLATES) % NTEMPLATES);
-        else if (lst.row[lst.sel].id == A_COPY_LEAD) {   /* COPY LD1 TO ROW n: from another row, a step a detent */
+        else if (lst.row[lst.sel].id >= A_JOB_VEL && lst.row[lst.sel].id <= A_JOB_XPOSE) {   /* (Walkstation: a job's
+                                                 * amount: velocity by 5, gate by 10 %, transpose by a semitone) */
+            int j = lst.row[lst.sel].id - A_JOB_VEL;
+            static const int16_t LO[3] = {-60, 10, -24}, HI[3] = {60, 200, 24}, ST[3] = {5, 10, 1};
+            job_val[j] = (int16_t)clampi(job_val[j] + (int)e * ST[j], LO[j], HI[j]);
+            if (j != 1 && !job_val[j])           /* (nothing: passed over) */
+                job_val[j] = (int16_t)(d * ST[j]);
+        } else if (lst.row[lst.sel].id == A_COPY_LEAD) {   /* COPY LD1 TO ROW n: from another row, a step a detent */
             int nr = csong()->nrows, lr = lead_row(), r = ui.pick_lrow;
             if (nr > 1)
                 for (int32_t i = e < 0 ? -e : e; i > 0; i--)

@@ -242,3 +242,49 @@ unsigned leads_parts_from(int i, int nb, int na)
         m |= 2u;
     return m;
 }
+
+/* Walkstation: leads.h leads_job */
+int leads_job(leads_t *l, int r, int trk, int job, int val)
+{
+    uint32_t a, b;
+    int n = 0;
+    if (r < 0 || r >= ARR_ROWS)
+        return 0;
+    a = l->row0[r];
+    b = l->row0[r + 1];
+    for (uint32_t i = a; i < b; i++) {
+        lead_ev_t *e = lead_at(l, i);
+        int v;
+        if (trk >= 0 && lead_trk(e) != trk)
+            continue;
+        if (job == LJ_VEL) {
+            v = e->vel + val;
+            v = v < 1 ? 1 : v > 127 ? 127 : v;
+            n += v != e->vel;
+            e->vel = (uint8_t)v;
+        } else if (job == LJ_GATE) {
+            uint32_t len = lead_len(e), to = len * (uint32_t)(val < 1 ? 1 : val) / 100u;
+            to = to < 1u ? 1u : to > 0xFFFFu ? 0xFFFFu : to;
+            n += to != len;
+            e->len[0] = (uint8_t)to;
+            e->len[1] = (uint8_t)(to >> 8);
+        } else if (job == LJ_XPOSE) {
+            v = e->note + val;
+            if (v < 0 || v > 127 || v == e->note)
+                continue;
+            e->note = (uint8_t)v;
+            n++;
+        }
+    }
+    if (n && job == LJ_XPOSE)
+        for (uint32_t i = a + 1; i < b; i++) {   /* in order again (by note at a place: as leads_quantise) */
+            lead_ev_t e = *lead_at(l, i);
+            uint32_t k = i;
+            while (k > a && lead_cmp(lead_at(l, k - 1), &e) > 0) {
+                *lead_at(l, k) = *lead_at(l, k - 1);
+                k--;
+            }
+            *lead_at(l, k) = e;
+        }
+    return n;
+}
