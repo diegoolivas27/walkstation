@@ -30,6 +30,11 @@ vendored = ["dsp/eas/"]        # Sonivox EAS (Apache-2.0): the register check sk
 # room in the image: .ram_text and .data LZMA-packed, unpacked at boot (Melodee's: ~2 KB); the UI and the platform at
 # -Oz (16.5 KB); the main-loop o2 units and the sequencer for size (tools/size_units.py: ~13 KB). EAS stays -O2
 boot_pack = true
+# Walkstation: a bigger app slot (fm1-base README.md, "A bigger app slot"): the app area to 0x97000, 16 KiB more than
+# Polly's 0x93000 (597,948 B for app.bin). The data area still starts at 0x97000, so the songs, the slots and the
+# factory styles stay where they are; the 16 KiB were the QY70 style bank's first region (dsp/qybank.h: now 59 data
+# sectors, not 63)
+app_end = 0x97000
 unity_opt = "z"
 ir_pass = "../tools/size_units.py"
 # the instrument and the arranger, at -O2

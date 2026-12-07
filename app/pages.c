@@ -5157,7 +5157,7 @@ static void list_build(void)
                 list_add(cp, v, LK_PICK, A_COPY_LEAD);
             }
             {   /* Walkstation: VELOCITY / GATE / TRANSPOSE M1 IN SECTION 3, by the amount at the right (ALGORITHM) */
-                static char jn[7][32], jv[7][8];
+                static char jn[7][24], jv[7][8];   /* ("CRESCENDO M1 SECTION 16": 23) */
                 static const char *const JW[7] = {"VELOCITY ", "GATE ", "TRANSPOSE ", "SHIFT ", "CRESCENDO ", "COPY ", "MIX "};
                 int me = sel_trk() - ARR_LD1;
                 if (job_to >= ARR_LEADS || job_to == me)

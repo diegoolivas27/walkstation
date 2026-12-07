@@ -30,7 +30,8 @@
 #define QB_GUARD_N 8u
 #define QB_SECT_DATA (QB_SECTOR - QB_GUARD_N)
 /* the regions (flash offsets, [lo, hi)); QB_DIR is the sector at the start of region 2 */
-#define QB_R0_LO 0x00093000u
+/* (Walkstation: region 0, 0x93000..0x96FFF in Polly, is the app area's now (fm1.toml app_end): empty) */
+#define QB_R0_LO 0x00097000u
 #define QB_R0_HI 0x00097000u
 #define QB_R1_LO 0x000B9000u
 #define QB_R1_HI 0x000DC000u
@@ -39,7 +40,7 @@
 #define QB_R3_LO 0x000E5000u
 #define QB_R3_HI 0x000FC000u
 #define QB_NSECT ((QB_R0_HI - QB_R0_LO + QB_R1_HI - QB_R1_LO + QB_R2_HI - QB_R2_LO + QB_R3_HI - QB_R3_LO) / QB_SECTOR - 1u)
-#define QB_CAPACITY (QB_NSECT * QB_SECT_DATA)   /* the data's logical bytes: 63 x 4088 = 257,544 */
+#define QB_CAPACITY (QB_NSECT * QB_SECT_DATA)   /* the data's logical bytes: 59 x 4088 = 241,192 */
 /* a flash range inside the bank's regions (the directory sector included) */
 #define QB_IN(off, n, lo, hi) ((uint32_t)(off) >= (lo) && (uint32_t)(off) <= (hi) && (uint32_t)(n) <= (hi) - (uint32_t)(off))
 #define QB_FLASH_OK(off, n) (QB_IN(off, n, QB_R0_LO, QB_R0_HI) || QB_IN(off, n, QB_R1_LO, QB_R1_HI) || \

@@ -632,7 +632,7 @@ def ctest(blob):
 # the data's logical bytes (qybank.h QB_CAPACITY: 63 sectors of 4088, the guard bytes stepped over; the FM-1 maps
 # them to flash as it writes them)
 QB_SECTOR, QB_GUARD = 4096, 0xF00
-QB_CAPACITY = 63 * (QB_SECTOR - 8)
+QB_CAPACITY = 59 * (QB_SECTOR - 8)   # (Walkstation: 59, Polly 63: qybank.h region 0 is the app's)
 QB_MAGIC, QB_VERSION, QB_DIR_HEAD, QB_DIR_ENTRY, QB_MAXSTYLES = b"PQB1", 1, 32, 24, 128
 
 
@@ -645,16 +645,20 @@ def device_image(blob):
         raise ValueError("%d styles: the directory holds %d" % (ns, QB_MAXSTYLES))
     priors = blob[8:8 + np_]
     data = bytearray(priors)
-    ents, p = [], 8 + np_
+    ents, p, left = [], 8 + np_, 0
     for _ in range(ns):
         hl, dl = struct.unpack_from("<HH", blob, p)
         h, st = blob[p + 4:p + 4 + hl], blob[p + 4 + hl:p + 4 + hl + dl]
         p += 4 + hl + dl
+        if len(data) + hl + dl > QB_CAPACITY:    # (Walkstation: a smaller bank: the styles that fit, in the ROM's order)
+            left += 1
+            continue
         ents.append(h[:8] + struct.pack("<IHHIHBB", len(data), hl, dl, zlib.crc32(h + st), struct.unpack_from("<H", h, 8)[0],
                                         h[10], 0))
         data += h + st
     if len(data) > QB_CAPACITY:
         raise ValueError("the bank is %d bytes: the FM-1 has room for %d" % (len(data), QB_CAPACITY))
+    ns = len(ents)
     d = bytearray(QB_MAGIC + struct.pack("<HH", QB_VERSION, ns) + MAGIC + struct.pack("<IIHHII", len(data), 0, np_, 0,
                                                                                          zlib.crc32(priors), 0))
     for e in ents:
@@ -662,7 +666,7 @@ def device_image(blob):
     d += struct.pack("<I", zlib.crc32(d))
     assert len(d) <= QB_GUARD
     sector = bytes(d) + b"\xFF" * (QB_SECTOR - len(d))
-    return sector + bytes(data), dict(styles=ns, bytes=len(data), capacity=QB_CAPACITY)
+    return sector + bytes(data), dict(styles=ns, bytes=len(data), capacity=QB_CAPACITY, left_out=left)
 
 
 def main(argv=None):

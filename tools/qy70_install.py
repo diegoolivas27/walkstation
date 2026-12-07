@@ -143,6 +143,8 @@ def main(argv=None, backend=None, out=sys.stdout, ask=I.ask_tty):
         else:
             image, info = build_image(a.rom)
             print(f"bank: {info['styles']} styles, {info['bytes']} of {info['capacity']} bytes", file=out)
+            if info.get("left_out"):
+                print(f"bank: {info['left_out']} styles left out (Walkstation's bank is smaller than Polly's)", file=out)
         if a.image_out:
             with open(a.image_out, "wb") as f:
                 f.write(image)
