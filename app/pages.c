@@ -3399,6 +3399,58 @@ static void mx_number(int i, const char *a, const char *b)
 #define LA_BARS 8
 #define LA_TY 30
 #define LA_TP 11
+/* the lanes' place: playing (or counting in), the bar lead_place gives; stopped, the cursor section's first bar, and
+ * the song's end with the cursor on END (a line after the last bar) */
+static int lanes_at(const smap_t *m, const lplace_t *v)
+{
+    if (v->live || v->cin >= 0 || !m->n)
+        return v->at;
+    return app.row < m->n ? m->b0[app.row] : (int)m->total;
+}
+/* the whole song under the lanes (the two bottom lines' band, empty on the other pages): a box a section as wide as
+ * its bars (Groove A's darker than Groove B's; the one playing red), a rule under the eight bars the lanes show, a
+ * line at the place (red playing, ink stopped) */
+#define LS_X LA_X
+#define LS_W (LA_BARS * LA_CW)
+static uint32_t lanes_strip_hash(uint32_t h)
+{
+    const song_t *g = csong();
+    smap_t m;
+    lplace_t v;
+    song_map(&m);
+    lead_place(&m, &v);
+    h = hash(h, 0x57A1Bu ^ (uint32_t)lanes_at(&m, &v) << 8 ^ (uint32_t)(v.live != 0) << 28);
+    h = hash(h, m.total | (uint32_t)m.n << 16 | (uint32_t)(v.live ? v.r : 255) << 24);
+    for (int i = 0; i < m.n; i++)
+        h = hash(h, m.b0[i] | (uint32_t)g->row[i].sect << 16);
+    return h;
+}
+static void lanes_strip(void)
+{
+    const song_t *g = csong();
+    smap_t m;
+    lplace_t v;
+    int at, w0;
+    song_map(&m);
+    lead_place(&m, &v);
+    at = lanes_at(&m, &v);
+    cv_begin(240, 32, K_BG);
+    if (m.n && m.total) {
+        int32_t x;
+        for (int i = 0; i < m.n; i++) {
+            int32_t x0 = LS_X + (int32_t)(m.b0[i] * (uint32_t)LS_W / m.total);
+            int32_t x1 = LS_X + (int32_t)(m.b0[i + 1] * (uint32_t)LS_W / m.total);
+            int b = g->row[i].sect == ROW_B || g->row[i].sect == ROW_B_FILL || g->row[i].sect == ROW_B_NOFILL;
+            cv_rect(x0, 6, x1 - x0 > 2 ? x1 - x0 - 1 : 1, 10, v.live && i == v.r ? K_TEAL : b ? K_SLATE_L : K_FAINT);
+        }
+        w0 = at / LA_BARS * LA_BARS;
+        x = LS_X + (int32_t)((uint32_t)w0 * (uint32_t)LS_W / m.total);
+        cv_rect(x, 19, (int32_t)((uint32_t)(w0 + LA_BARS > (int)m.total ? (int)m.total - w0 : LA_BARS) * (uint32_t)LS_W / m.total) + 1, 2, K_TEXT);
+        x = LS_X + (int32_t)((uint32_t)at * (uint32_t)LS_W / m.total);
+        cv_rect(x > LS_X + LS_W - 1 ? LS_X + LS_W - 1 : x, 3, 1, 16, v.live ? K_TEAL : K_TEXT);
+    }
+    cv_blit(0, ENC_Y);
+}
 static void draw_song_lanes(void)
 {
     const song_t *g = csong();
@@ -3410,6 +3462,7 @@ static void draw_song_lanes(void)
     char t[24];
     song_map(&m);
     lead_place(&m, &v);
+    v.at = lanes_at(&m, &v);
     b0 = m.n ? v.at / LA_BARS * LA_BARS : 0;
     h = hash(2166136261u, 0x1A9E5u ^ (uint32_t)v.at << 8 ^ (uint32_t)(v.live != 0) << 28 ^ (uint32_t)sel << 24);
     h = hash(h, (uint32_t)leads.gen | (uint32_t)leads.n << 16);
@@ -3457,8 +3510,11 @@ static void draw_song_lanes(void)
         const row_t *w;
         const loop_t *l;
         uint16_t col;
-        if ((uint32_t)bar >= m.total)
+        if ((uint32_t)bar >= m.total) {
+            if (bar == v.at)                         /* the cursor on END: a line after the last bar */
+                cv_rect(x, 2, 1, LA_TY + ARR_TRACKS * LA_TP - 4, K_TEXT);
             break;
+        }
         s = smap_sect(&m, (uint32_t)bar);
         w = &g->row[s];
         l = &sloops.loop[w->loop % ARR_LOOPS];
@@ -4701,9 +4757,15 @@ static void draw_footer(void)
         h = hash(h, (uint8_t)*c);
     for (const char *c = e; *c; c++)
         h = hash(h, (uint8_t)*c ^ 0x80u);
+    if (plain && ui.page == P_SONG3)                 /* (Walkstation: the lanes' whole song, in the band) */
+        h = lanes_strip_hash(h);
     if (h == ui.sig[4])
         return;
     ui.sig[4] = h;
+    if (plain && ui.page == P_SONG3) {
+        lanes_strip();
+        return;
+    }
     if (plain) {
         cv_begin(240, 2 * BOT_LH, K_BG);
         cv_blit(0, ENC_Y);
