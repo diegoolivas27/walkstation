@@ -95,17 +95,17 @@ fi
 run bank-rx sh -c "$CC -std=c99 -Wall -Wextra -Werror -O2 -I$D -o $OUT/bank_rx_test tests/bank_rx_test.c $D/qybank.c $D/qydec.c && $OUT/bank_rx_test $OUT/synth.qyi"
 run qy70-install $PY tests/qy70_install_test.py $OUT/synth.qyi
 # the update path, against Polly's package (fm1-base's tests; ./build.sh first)
-if [ -f $B/polly.fwsc ]; then
-    run ota-entry sh -c "$CC -w -o $OUT/ota_test base/tests/ota_test.c && $OUT/ota_test $B/polly.fwsc"
-    run update-loader sh -c "head -c 100000 $B/polly.bin > $OUT/old_app.bin && \
+if [ -f $B/walkstation.fwsc ]; then
+    run ota-entry sh -c "$CC -w -o $OUT/ota_test base/tests/ota_test.c && $OUT/ota_test $B/walkstation.fwsc"
+    run update-loader sh -c "head -c 100000 $B/walkstation.bin > $OUT/old_app.bin && \
         $PY base/tools/fm1pkg_make.py $OUT/old_app.bin $B/loader/ota.bin $OUT/old.fwsc >/dev/null && \
-        $CC -w -o $OUT/ldr_test base/tests/ldr_test.c && $OUT/ldr_test $OUT/old.fwsc $B/polly.fwsc"
+        $CC -w -o $OUT/ldr_test base/tests/ldr_test.c && $OUT/ldr_test $OUT/old.fwsc $B/walkstation.fwsc"
 else
-    echo "  skip update path (no $B/polly.fwsc: ./build.sh)"
+    echo "  skip update path (no $B/walkstation.fwsc: ./build.sh)"
 fi
 run host-build sh build.sh --host
 # the remote (fm1-base's mirror, cmd 0x54) and tools/polly_remote.py against the simulator on a simulated cable
-# (polly_host --serve): the screen as mirrored, taps, keys, turns, MASTER into the UI, let go on stop and on silence,
+# (walkstation_host --serve): the screen as mirrored, taps, keys, turns, MASTER into the UI, let go on stop and on silence,
 # refused while off, an older Polly, a whole scenario (style_pick.polly) run through the remote; a test session
 # (--fresh): a used simulator blank, walkthrough.polly's expects in it, nothing written, the user's own back after
 run polly-remote $PY tests/polly_remote_test.py
@@ -122,7 +122,7 @@ fi
 for s in tests/scenarios/*.polly; do
     n=$(basename "$s" .polly)
     mkdir -p "$B/scenarios/$n"
-    run "scenario-$n" $B/host/polly_host "$s" "$B/scenarios/$n"
+    run "scenario-$n" $B/host/walkstation_host "$s" "$B/scenarios/$n"
 done
 # tools/polly_backup.py (fm1-base's fm1_backup.py with Polly's kind) against fm1-base's simulated FM-1
 run polly-backup $PY tests/polly_backup_test.py
@@ -137,7 +137,7 @@ fi
 run mirror-png $PY tools/polly_mirror.py $OUT/mirror.png --from $M/stream.syx
 # three QY70 styles played whole from the ROM's bank, to WAVs in $QDIR (QY70_OUT keeps them)
 if [ -n "${QY_HOST:-}" ]; then
-    run qy70-styles $B/host/polly_host tests/rom/qy70_styles.polly "$QDIR"
+    run qy70-styles $B/host/walkstation_host tests/rom/qy70_styles.polly "$QDIR"
     [ -n "${QY70_OUT:-}" ] && echo "       WAVs: $QDIR/bossa.wav bigband.wav 8btrock1.wav"
 fi
 if [ -n "${QDIR:-}" ] && [ -z "${QY70_OUT:-}" ]; then

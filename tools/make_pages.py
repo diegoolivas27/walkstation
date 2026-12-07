@@ -19,18 +19,18 @@
                                  checks the directory). Left out with --no-emu
   words/                         the screen reader's words files (app/web/words, from app/words.tsv: every one ever
                                  made, for the FM-1s that point at them; fm1-reader)
-  firmware/polly-VERSION.fwsc    the package the installer writes; also the download
-  firmware/polly-VERSION-res.bin the resource region (the factory styles), which the installer writes after it
-                                 (polly-VERSION-res.bin beside the package: ./build.sh --release makes both)
+  firmware/walkstation-VERSION.fwsc    the package the installer writes; also the download
+  firmware/walkstation-VERSION-res.bin the resource region (the factory styles), which the installer writes after it
+                                 (walkstation-VERSION-res.bin beside the package: ./build.sh --release makes both)
 
 Every page gets Polly's header (a skip link to its <main>, the name, home; School, Manual, Install, Mirror, Backup,
 Emulator). The pages follow fm1-reader's PAGES.md (screen readers, the keyboard; tools/a11y/check.mjs). The
 docs are rendered as they are at the time (tools/site_md.py) and their links rewritten to the site: the docs to their
 pages (anchors kept, GitHub's), the web pages to theirs, other files of the repository to GitHub.
 
-  tools/make_pages.py build/polly-0.1.fwsc 0.1 OUT_DIR [--no-emu]
+  tools/make_pages.py build/walkstation-0.1.fwsc 0.1 OUT_DIR [--no-emu]
 
-The package must be a release build (./build.sh --release X.Y): its identity, FM-1_3XXYYZZ, is what the installer
+The package must be a release build (./build.sh --release X.Y): its identity, FM-1_52XXYYZZ, is what the installer
 checks the download against and what the FM-1 reports after the install."""
 import hashlib
 import html
@@ -649,11 +649,11 @@ def main(argv):
     pkg, version, out = Path(args[0]), args[1], Path(args[2])
     raw = pkg.read_bytes()
     product = product_of(raw)
-    if not re.fullmatch(r"FM-1_3\d{6}", product):
+    if not re.fullmatch(r"FM-1_52\d{6}", product):
         raise SystemExit(f"{pkg}: identity {product!r}: make a release build (./build.sh --release X.Y)")
     if b"FELUCCA-LOADER-1" not in raw:
         raise SystemExit(f"{pkg}: no update loader in it")
-    name = f"polly-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
+    name = f"walkstation-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
     if out.exists():
         shutil.rmtree(out)
     for d in ("install", "manual", "school", "firmware", "mirror", "backup"):

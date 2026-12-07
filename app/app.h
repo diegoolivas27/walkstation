@@ -7,7 +7,7 @@
 #include "dsp/gm.h"
 #include "dsp/arr.h"
 
-#define APP_NAME "Polly"
+#define APP_NAME "Walkstation"
 #define APP_TAGLINE "A pocket arranger"
 #ifdef APP_VERSION                       /* a release build passes its own (base/tools/build.py --release) */
 #define GM_VERSION APP_VERSION " BETA"

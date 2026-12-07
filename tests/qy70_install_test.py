@@ -54,7 +54,7 @@ class FakePolly:
     """answers the handshake; on the bank request, asks for the image as bank_rx.c does (the directory in 512s,
     then the data), checks every piece, then reports `result` (0: written) or stops after `stall_after` pieces"""
 
-    def __init__(self, image, identity="FM-1_300", result=0, stall_after=None):
+    def __init__(self, image, identity="FM-1_5200", result=0, stall_after=None):
         self.image, self.identity, self.result, self.stall_after = image, identity, result, stall_after
         self.req, self.got, self.bad, self.pending = None, bytearray(), 0, []
 

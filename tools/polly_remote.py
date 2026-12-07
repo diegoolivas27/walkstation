@@ -14,7 +14,7 @@ its panel, only while this tool mirrors it; quit (or 6 s of silence) and everyth
     python3 tools/polly_remote.py run SCENARIO --fresh     the same in a test session: the FM-1 as a fresh blank one
                                                            (as the simulator starts: the scenarios assume it), the
                                                            flash not written while it lasts; the user's own back after
-    ... --sim                                              the simulator (app/build/host/polly_host --serve) instead
+    ... --sim                                              the simulator (app/build/host/walkstation_host --serve) instead
 
 Actions: tap BTN | press BTN | release BTN | key K down|up | tapkey K | turn ENC N [MS] | spin ENC N | master N |
 wait MS | shot FILE.png | leds | fresh | fresh_end.   BTN: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+;
@@ -287,7 +287,7 @@ class Remote:
         return [b for i, b in enumerate(BTN) if s["lit"] >> i & 1], [k for k in range(27) if s["lit_keys"] >> k & 1]
 
     # ---------------------------------------------------------------- scenarios
-    # what each action takes in the simulator's scripts (host/polly_host.c), ms: a scenario's clock moves on by it
+    # what each action takes in the simulator's scripts (host/walkstation_host.c), ms: a scenario's clock moves on by it
     NOMINAL = dict(tap=80, press=2, release=2, key=2, tapkey=90, spin=1)
 
     def do(self, words, outdir=".", log=print):
@@ -388,10 +388,10 @@ class Remote:
 
 # -------------------------------------------------------------------- the simulator
 class SimLink:
-    """app/build/host/polly_host --serve: the simulated FM-1 on a cable; its time runs only while read() waits"""
+    """app/build/host/walkstation_host --serve: the simulated FM-1 on a cable; its time runs only while read() waits"""
 
     def __init__(self, host=None, outdir=None):
-        host = host or os.path.join(HERE, "..", "app", "build", "host", "polly_host")
+        host = host or os.path.join(HERE, "..", "app", "build", "host", "walkstation_host")
         outdir = outdir or tempfile.mkdtemp(prefix="polly_sim_")   # (its MIDI log)
         self.p = subprocess.Popen([host, "--serve", outdir], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   text=True, bufsize=1)
@@ -495,7 +495,7 @@ def main(argv=None, backend=None, out=sys.stdout):
     ap.add_argument("words", nargs="+", help="actions, or: run SCENARIO.polly")
     ap.add_argument("--port", metavar="NAME", help="MIDI port to use (part of its name; default: Polly's)")
     ap.add_argument("--out", metavar="DIR", default=".", help="where shots go (default: here)")
-    ap.add_argument("--sim", action="store_true", help="the simulator (app/build/host/polly_host --serve), not the FM-1")
+    ap.add_argument("--sim", action="store_true", help="the simulator (app/build/host/walkstation_host --serve), not the FM-1")
     ap.add_argument("--fresh", action="store_true", help="run: in a test session (a blank FM-1, the flash untouched; "
                                                           "the user's own back after)")
     a = ap.parse_args(argv)

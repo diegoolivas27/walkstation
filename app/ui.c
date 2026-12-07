@@ -5254,7 +5254,7 @@ static void sp_main(void)
         sp_int((int)((gm_mem_used() + 1023u) / 1024u));
         sp_cat(" of ");
         sp_int((int)(gm_mem_size() / 1024u));
-        sp_cat(" kilobytes. Polly " GM_VERSION);
+        sp_cat(" kilobytes. Walkstation " GM_VERSION);
     }
 }
 /* what the header says besides the page: playing or not, recording, the tempo, unsaved, the battery */

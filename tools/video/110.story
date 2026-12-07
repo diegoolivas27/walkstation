@@ -3,7 +3,7 @@
 # (tools/polly_video.py tools/video/110.story OUT.mp4).
 # Only the device's part: Setup's MIDI out and Clock (both on from a fresh boot: the knob turned right keeps them on
 # and the box says what they do). The keyboard, the DAW and the browser's mirror are on the page, not in the video
-# (MIDI in and clock in were checked with polly_host's midi / clock commands, which a storyboard can't send).
+# (MIDI in and clock in were checked with walkstation_host's midi / clock commands, which a storyboard can't send).
 head 110 With other gear
 # ---- where 109 ended: stopped, the Memory list closed; Setup as on a new Polly
 hide

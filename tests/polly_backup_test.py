@@ -48,7 +48,7 @@ ok(img[:4] == b"PLYB" and struct.unpack_from("<HH", img, 4) == (2, 18) and len(o
    "Polly's backups: PLYB, version 2, 18 parts")
 tmp = tempfile.mkdtemp()
 path = os.path.join(tmp, "polly.plb")
-dev = lambda image, **k: T.FakeFM1(image, identity=k.pop("identity", "FM-1_300"), port="Polly FM-1", **k)  # noqa
+dev = lambda image, **k: T.FakeFM1(image, identity=k.pop("identity", "FM-1_5200"), port="Walkstation FM-1", **k)  # noqa
 
 d = dev(img)
 out = io.StringIO()

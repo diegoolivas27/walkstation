@@ -9,7 +9,7 @@ set -e
 cd "$(dirname "$0")/.."
 V="${1:?usage: tools/publish_pages.sh VERSION}"
 PY="${PYTHON:-python3}"
-PKG="app/build/polly-$V.fwsc"
+PKG="app/build/walkstation-$V.fwsc"
 [ -f "$PKG" ] || { echo "no $PKG: run ./build.sh --release $V first"; exit 1; }
 if [ -z "${NO_EMU:-}" ]; then
     PYTHON="$PY" sh web/emu/build.sh --release "$V"

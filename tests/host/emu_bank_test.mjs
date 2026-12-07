@@ -3,7 +3,7 @@
 // the same function in Pyodide) -> the image into the wasm's flash. Needs your ROM: QY70_ROM=qy70main.bin;
 // skipped without it. Checks Polly's 16 styles plus the bank's 128, that each decodes, that the bank also mounts
 // after boot (the page's Load), that Forget leaves Polly's own, and sound.
-//   QY70_ROM=... node tests/host/emu_bank_test.mjs build/emu/polly.wasm
+//   QY70_ROM=... node tests/host/emu_bank_test.mjs build/emu/walkstation.wasm
 import fs from "fs";
 import os from "os";
 import path from "path";

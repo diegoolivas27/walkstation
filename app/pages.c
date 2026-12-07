@@ -3597,7 +3597,7 @@ static void draw_panel(void)
     cv_text(134, 24, &FONT_L, t, K_TEXT);
     cv_round(8, 74, 224, 44, 6, K_PANEL);
     cv_text(18, 76, &FONT_XS, "Version", K_DIM);
-    cv_text(18, 92, &FONT_B, "Polly " GM_VERSION, K_TEXT);
+    cv_text(18, 92, &FONT_B, "Walkstation " GM_VERSION, K_TEXT);
     itoa_u(x, cat_s(t, "Xruns "));
     cv_text(222 - text_w(&FONT_XS, t), 76, &FONT_XS, t, K_DIM);
     /* Sonivox's memory: KB taken (at start: it never asks again) of its pool's; coral when the start found too little
