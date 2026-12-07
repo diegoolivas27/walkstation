@@ -110,7 +110,7 @@ static int ne_do(int op, uint32_t t, int note, uint32_t len, int vel, uint32_t t
             note = ne.k.note;                    /* (as stored: transposed) */
         ne.k.note = (uint8_t)note;
         ne.has = 1;
-        ne.t = t / ne_grid() * ne_grid();
+        ne.t = op == NE_ADD ? t : t / ne_grid() * ne_grid();   /* (a step entered: where it was, a triplet's too) */
     }
     if (op >= NE_DEL)
         undo_commit();                           /* (a note in or out: a step at once, never part of a take after) */
@@ -204,8 +204,15 @@ static void ne_knob(int kn, int32_t e)
         ne_ctx();
         return;
     }
-    if ((i = ne.has ? ne_find() : -1) < 0)
+    if ((i = ne.has ? ne_find() : -1) < 0) {     /* an empty place: the step's value, gate and velocity (Walkstation) */
+        if (kn == 1)
+            stp.val = (uint8_t)clampi(stp.val + e, 0, STEP_NVAL - 1);
+        else if (kn == 2)
+            stp.gate = (uint8_t)clampi(stp.gate + e, 0, STEP_NGATE - 1);
+        else
+            stp.vel = (uint8_t)clampi(stp.vel + e, 0, STEP_NVEL - 1);
         return;
+    }
     if (app.lead) {
         len = lead_len(lead_at_c(&leads, (uint32_t)i));
         vel = lead_at_c(&leads, (uint32_t)i)->vel;
@@ -233,8 +240,12 @@ static void ne_knob(int kn, int32_t e)
 static void ne_delete(void)                      /* EDIT: the selected note goes (the cell's next, if any, selected) */
 {
     ne_ctx();
-    if (!ne.has)
+    if (!ne.has) {                               /* an empty place: a rest, the cursor a step on (Walkstation) */
+        ne.t += step_ticks();
+        ne.kind = 0;
+        ne_ctx();
         return;
+    }
     ne_kind(NE_DEL);
     ne_do(NE_DEL, 0, 0, 0, 0, 0);
     ne.has = 0;
@@ -249,7 +260,7 @@ static void ne_key(int note)
         return;
     ne.entering = 1;
     ne_kind(NE_ADD);
-    if (ne_do(NE_ADD, ne.t, note, ne_grid(), app.lead ? sel_lead()->vel : 100, 0) < 0 && app.lead)
+    if (ne_do(NE_ADD, ne.t, note, step_len(), step_vel(app.lead ? sel_lead()->vel : 100), 0) < 0 && app.lead)
         say_no("NO SECTION", "HERE");
     else if (!app.lead)
         ne_lands_ask();
@@ -264,7 +275,7 @@ static void ne_key_up(void)
     if (!ne.entering)
         return;
     ne.entering = 0;
-    ne.t += ne_grid();
+    ne.t += step_ticks();
     ne.has = 0;
     ne.kind = 0;
     ne_ctx();

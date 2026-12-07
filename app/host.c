@@ -162,6 +162,16 @@ int app_expect(const char *what, int *got_out)
         got = (ne_ctx(), (int)ne.t);
     else if (!strcmp(what, "ne_note"))            /* the note selected there: its pitch, -1 none */
         got = (ne_ctx(), ne.has ? ne.k.note : -1);
+    else if (!strcmp(what, "ne_len") || !strcmp(what, "ne_vel")) {   /* ... its length (ticks), its velocity; -1 none */
+        int i = (ne_ctx(), ne.has ? ne_find() : -1);
+        got = i < 0 ? -1 : app.lead ? (what[3] == 'l' ? (int)lead_len(lead_at_c(&leads, (uint32_t)i)) : lead_at_c(&leads, (uint32_t)i)->vel)
+                                    : (what[3] == 'l' ? view.ev[i].len : view.ev[i].vel);
+    } else if (!strcmp(what, "step_val"))         /* the step's value, gate and velocity (their options' numbers) */
+        got = stp.val;
+    else if (!strcmp(what, "step_gate"))
+        got = stp.gate;
+    else if (!strcmp(what, "step_vel"))
+        got = stp.vel;
     else if (!strcmp(what, "ne_at"))              /* ... its place, -1 none */
         got = (ne_ctx(), ne.has ? (int)ne.k.t : -1);
     else if (!strncmp(what, "enc_is_", 7)) {   /* enc_is_WORDS: the encoders' line over the footer, exactly ("_": a

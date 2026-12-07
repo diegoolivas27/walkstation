@@ -1,0 +1,66 @@
+# WALKSTATION, step recording on Notes (after the QY100's): with the cursor on an empty place, KNOB 2 STEP is the note
+# value a key enters and the cursor moves on by, KNOB 3 GATE how much of it sounds, KNOB 4 VELOCITY its velocity; EDIT
+# there is a rest. The defaults are Polly's (the grid, all of it, the instrument's own velocity). C2 of Pop's Groove A
+# (empty). Keys: C4 7, E4 11, G4 14. Grid 16: 120 ticks; an eighth triplet: 160.
+wait 300
+tap SEQ
+expect page 6
+turn ALGO 1
+expect track 6
+tap SEQ
+expect page 17
+expect ne_t 0
+expect ne_note -1
+expect step_val 0
+expect step_gate 3
+expect step_vel 0
+# ---- as Polly: a grid step, all of it, velocity 100; the cursor a grid step on
+key 7 down
+wait 100
+key 7 up
+wait 100
+expect ne_t 120
+spin K1 -1
+expect ne_note 60
+expect ne_len 120
+expect ne_vel 100
+spin K1 1
+expect ne_t 120
+expect ne_note -1
+# ---- an eighth triplet, 90 % of it, mf
+spin K2 4
+expect step_val 4
+spin K3 -2
+expect step_gate 1
+spin K4 5
+expect step_vel 5
+wait 200
+shot step_settings.png
+key 11 down
+wait 100
+key 11 up
+wait 100
+expect ne_t 280
+key 14 down
+wait 100
+key 14 up
+wait 100
+expect ne_t 440
+# ---- a rest: EDIT on an empty place
+tap EDIT
+wait 50
+expect ne_t 600
+turn SELECT -1
+expect ne_at 280
+expect ne_note 67
+expect ne_len 144
+expect ne_vel 70
+turn SELECT -1
+expect ne_at 120
+expect ne_note 64
+expect ne_len 144
+wait 200
+shot step_notes.png
+# ---- a chord: keys held together, one step
+spin K1 8
+expect ne_note -1

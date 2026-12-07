@@ -2725,6 +2725,40 @@ static struct {
 } ne = {0, {0, 0}, 0, 2, 0, 0, 0, 0xFFFFu, 0};
 static smap_t ne_sm;                                 /* (a melody's song: bars, and in song ticks) */
 static nmap_t ne_m;
+/* Walkstation: step recording on Notes, after the QY100's (its manual's step recording: a note value, a velocity and
+ * a gate time chosen, then a key a note). With the cursor on an empty place, KNOB 2..4 are the step's: STEP, the note
+ * value a key enters and the cursor then moves on by ("grid": Band's GRID, as Polly; a 32nd to a whole note, triplets
+ * too); GATE, how much of it sounds (50, 90, 99 %, or all of it); VELOCITY ("trk": the instrument's own, as Polly;
+ * ppp .. ffff; "rnd": a different one each note). EDIT there is a rest: the cursor a step on, no note. Kept until
+ * power-off, not saved */
+#define STEP_NVAL 10
+#define STEP_NGATE 4
+#define STEP_NVEL 11
+static struct { uint8_t val, gate, vel; uint32_t rnd; } stp = {0, 3, 0, 0x2545F491u};
+static const uint16_t STEPV_TICKS[STEP_NVAL] = {0, 60, 80, 120, 160, 240, 320, 480, 960, 1920};
+static const char *const STEPV_NAME[STEP_NVAL] = {"grid", "1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2", "1/1"};
+static const uint8_t STEP_GATE[STEP_NGATE] = {50, 90, 99, 100};
+static const char *const STEP_GATE_NAME[STEP_NGATE] = {"50%", "90%", "99%", "full"};
+static const uint8_t STEP_VEL[STEP_NVEL] = {0, 14, 28, 42, 56, 70, 84, 98, 112, 127, 0};
+static const char *const STEP_VEL_NAME[STEP_NVEL] = {"trk", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff", "rnd"};
+static uint32_t ne_grid(void);
+static uint32_t step_ticks(void) { return stp.val % STEP_NVAL ? STEPV_TICKS[stp.val % STEP_NVAL] : ne_grid(); }
+static uint32_t step_len(void)
+{
+    uint32_t l = step_ticks() * STEP_GATE[stp.gate % STEP_NGATE] / 100u;
+    return l ? l : 1u;
+}
+static int step_vel(int own)                         /* (own: the instrument's, for "trk") */
+{
+    int v = stp.vel % STEP_NVEL;
+    if (!v)
+        return own;
+    if (v == STEP_NVEL - 1) {                        /* a different one each note: mp .. ff */
+        stp.rnd = stp.rnd * 1664525u + 1013904223u + plat_ms();
+        return 56 + (int)(stp.rnd >> 16) % 43;
+    }
+    return STEP_VEL[v];
+}
 static uint32_t ne_grid(void)                        /* the cursor's step: Band's GRID (off: a 32nd) */
 {
     static const uint16_t G[ARR_NQ] = {240, 160, 120, 80, 60, 60};
@@ -2802,10 +2836,14 @@ static void ne_ctx(void)
         } else
             ne.t = (uint32_t)pat_cur(pslot()) * ARR_PPQ;
     }
-    ne.t = ne.t / g * g;
+    {   /* (Walkstation: a step value of its own, a triplet's too, keeps the cursor where its steps fall: every one of
+         * them is a multiple of 20 ticks; "grid": on the grid, as Polly) */
+        uint32_t sg = stp.val % STEP_NVAL ? 20u : g;
+        ne.t = ne.t / sg * sg;
+    }
     if (ne.t + g > end)
         ne.t = end > g ? (end - 1u) / g * g : 0;
-    if (!ne.has || ne.k.t / g * g != ne.t || ne_find() < 0)
+    if (!ne.has || (ne.k.t / g * g != ne.t && !(ne.k.t >= ne.t && ne.k.t < ne.t + g)) || ne_find() < 0)
         ne_pick();
 }
 static uint32_t ne_ph(void)                          /* the playhead's place; ~0 none */
@@ -4205,10 +4243,10 @@ static void ne_knobs(knob_t *k)
         itoa_u(ne.t % ARR_PPQ / g + 1u, e);
     }
     kv(&k[0], "Place", b, (int32_t)(ne.t / g), (int32_t)(ne_end() / g));
-    if ((i = ne.has ? ne_find() : -1) < 0) {
-        kv(&k[1], "Pitch", "-", 0, 0);
-        kv(&k[2], "Length", "-", 0, 0);
-        kv(&k[3], "Velocity", "-", 0, 0);
+    if ((i = ne.has ? ne_find() : -1) < 0) {             /* an empty place: the step a key enters (Walkstation) */
+        kv(&k[1], "Step", STEPV_NAME[stp.val % STEP_NVAL], stp.val, STEP_NVAL - 1);
+        kv(&k[2], "Gate", STEP_GATE_NAME[stp.gate % STEP_NGATE], stp.gate, STEP_NGATE - 1);
+        kv(&k[3], "Velocity", STEP_VEL_NAME[stp.vel % STEP_NVEL], stp.vel, STEP_NVEL - 1);
         return;
     }
     if (app.lead) {
