@@ -2,3 +2,7 @@ build/
 .DS_Store
 __pycache__/
 *.o
+
+# Walkstation: a QY70 ROM is yours and Yamaha's: never in the repository
+/qy70*.bin
+/*.rom
