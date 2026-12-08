@@ -55,6 +55,7 @@ class Recorder:
         self.tempo = []           # (tick, microseconds a quarter note)
         self.held = {}            # (channel, note): held
         self.clocked = False
+        self.cand = self.cand_n = self.tempo_bpm = 0
 
     def tick(self, t):
         if not self.clocked:      # no clock yet (or none sent): by the time, at bpm
@@ -70,6 +71,7 @@ class Recorder:
             self.clocks = 0
             self.ev, self.tempo, self.held = {}, [], {}
             self.clocked = False
+            self.cand = self.cand_n = self.tempo_bpm = 0
         elif st == 0xFC and self.on:                # stop: the notes still held end here
             end = self.tick(t)
             for (ch, note) in sorted(self.held):
@@ -88,10 +90,16 @@ class Recorder:
             self.clocked = True
             self.t_clock = t
             if self.clocks and self.clocks % CLOCKS == 0:   # a beat done: its tempo
-                us = int(round((t - self.beat_t) * 1e6))
+                us = (t - self.beat_t) * 1e6
                 at = (self.clocks - CLOCKS) * TPC
-                if us > 0 and (not self.tempo or abs(60e6 / us - 60e6 / self.tempo[-1][1]) >= 0.5):
-                    self.tempo.append((at, us))
+                # the FM-1's tempos are whole BPM and USB brings each clock a millisecond or so early or late: a beat's
+                # tempo to the nearest BPM, and a change only once two beats running agree (placed at the first of them)
+                r = int(round(60e6 / us)) if us > 0 else 0
+                self.cand_n = self.cand_n + 1 if r == self.cand else 1
+                self.cand = r
+                if r > 0 and self.cand_n >= 2 and (not self.tempo or r != self.tempo_bpm):
+                    self.tempo.append((max(at - PPQ, 0) if self.tempo else 0, int(round(60e6 / r))))   # (from its first beat)
+                    self.tempo_bpm = r
                 self.beat_t = t
         elif 0x80 <= st < 0xF0:
             ch, kind = st & 15, st & 0xF0
