@@ -6,6 +6,7 @@ tap HOME
 expect page 1
 tap SEL
 spin SELECT 20
+spin SELECT -1
 expect list_has_HUMANIZE 1
 spin ALGO 3
 expect human 3

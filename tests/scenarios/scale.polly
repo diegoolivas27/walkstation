@@ -1,0 +1,58 @@
+# WALKSTATION, scale lock: the keys playing a pitched instrument or a melody give the scale's notes only (a key off
+# the scale: the scale's note below it, else above). SEL's list on the Song page, KEYS SCALE (ALGORITHM): off, Major,
+# Minor, Maj pent, Min pent, Dorian, Mixolyd, In, Ryukyu; its root the song's TRANSPOSE (C as written). The project's
+# own. Keys (octave 0): white 0 is F (MIDI 53), black 0 F# (54), white 1 G (55), black 1 G# (56), white 2 A (57).
+wait 300
+expect scale 0
+tap HOME
+expect page 1
+tap SEL
+spin SELECT 20
+expect list_has_KEYS_SCALE 1
+spin ALGO 1
+expect scale 1
+wait 100
+shot scale.png
+tap HOME
+# M1's keys (EDIT, ALGORITHM to M1): C major: F, F# > F, G, G# > G, A
+tap EDIT
+turn ALGO 4
+expect lead_sel 1
+tapkey w0
+expect knote0 53
+tapkey b0
+expect knote1 53
+tapkey w1
+expect knote2 55
+tapkey b1
+expect knote3 55
+tapkey w2
+expect knote4 57
+# Maj pent (C D E G A): F > E, F# > G (none below within a semitone: the one above), G
+tap HOME
+tap HOME
+expect page 1
+tap SEL
+spin SELECT 20
+spin ALGO 2
+expect scale 3
+tap HOME
+tap EDIT
+tapkey w0
+expect knote0 52
+tapkey b0
+expect knote1 55
+tapkey w1
+expect knote2 55
+# off: the keys as they are
+tap HOME
+tap HOME
+expect page 1
+tap SEL
+spin SELECT 20
+spin ALGO -9
+expect scale 0
+tap HOME
+tap EDIT
+tapkey b0
+expect knote1 54

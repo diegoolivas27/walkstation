@@ -146,6 +146,20 @@ static int key_note(int k)
     int n = 53 + k + 12 * proj.oct;
     return n < 0 ? 0 : n > 127 ? 127 : n;
 }
+/* Walkstation: scale lock (pages.c SCALE_MASK): note n as the keys give it with the project's scale on: itself when
+ * on the scale, else the scale's note below (then above) */
+static int scale_note(int n)
+{
+    uint32_t m = SCALE_MASK[proj.scale % NSCALES];
+    int root = ((csong()->transpose % 12) + 12) % 12;
+    for (int d = 0; d < 7; d++) {
+        if (n - d >= 0 && (m >> ((n - d - root + 120) % 12) & 1u))
+            return n - d;
+        if (n + d <= 127 && (m >> ((n + d - root + 120) % 12) & 1u))
+            return n + d;
+    }
+    return n;
+}
 
 /* ------------------------------------------------- songs and patterns --- */
 static void slot_cache(int s, const pattern_t *p)
@@ -1529,6 +1543,8 @@ static void key_down(int k)
         chord_keys();
     } else if (r == KR_TRACK) {
         ui.kmode[k] = KM_PLAY;
+        if (proj.scale && (app.lead || app.trk[pslot()][proj.trk & 7].chan != 9))   /* (scale lock: not the drums) */
+            ui.knote[k] = (uint8_t)scale_note(ui.knote[k]);
         arr_key(ui.knote[k], 1, app.lead ? clampi(sel_lead()->vel, 1, 127) : 100);   /* the selected track's sound;
                                                  * recorded when recording (a lead: its VELOCITY) */
         if (ui.page == P_NOTES && !arr_recording && !ui.rec_want)
@@ -3899,7 +3915,7 @@ static void action_run(int a)
     case A_JOB_VEL: case A_JOB_GATE: case A_JOB_XPOSE: case A_JOB_SHIFT: case A_JOB_CRESC:
         act_job(a - A_JOB_VEL);
         break;
-    case A_PH_STYLE: case A_HUMAN: break;
+    case A_PH_STYLE: case A_HUMAN: case A_SCALE: break;
     case A_PH_LOAD: act_phrase(); break;
     case A_JOB_COPY: act_job_copy(0); break;
     case A_JOB_MIX: act_job_copy(1); break;
@@ -4500,7 +4516,13 @@ static void list_change(int32_t e)
         name_turn(e);
         break;
     case LK_PICK:
-        if (lst.row[lst.sel].id == A_HUMAN) {      /* (Walkstation: the song's humanize, off .. 7) */
+        if (lst.row[lst.sel].id == A_SCALE) {      /* (Walkstation: the keys' scale lock) */
+            int v = clampi((int)(proj.scale % NSCALES) + (int)e, 0, NSCALES - 1);
+            if (v != proj.scale) {
+                proj.scale = (uint8_t)v;
+                mark_dirty();
+            }
+        } else if (lst.row[lst.sel].id == A_HUMAN) {      /* (Walkstation: the song's humanize, off .. 7) */
             song_t *g = csong();
             int h = clampi((int)SONG_F_HUMAN(g->flags) + (int)e, 0, 7);
             if (h != (int)SONG_F_HUMAN(g->flags)) {

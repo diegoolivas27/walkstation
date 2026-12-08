@@ -170,6 +170,10 @@ int app_expect(const char *what, int *got_out)
         got = stp.val;
     else if (!strcmp(what, "swing_type"))         /* the song's swing: 0 off, 1 sixteenths, 2 eighths; its rate 1..7 */
         got = !SONG_F_SWING_RATE(csong()->flags) ? 0 : csong()->flags & SONG_F_SWING_8 ? 2 : 1;
+    else if (!strcmp(what, "scale"))
+        got = proj.scale;
+    else if (!strncmp(what, "knote", 5))          /* knoteK: the note key K (0..26) last gave */
+        got = ui.knote[atoi(what + 5) % 27];
     else if (!strcmp(what, "human"))
         got = (int)SONG_F_HUMAN(csong()->flags);
     else if (!strcmp(what, "swing_rate"))
