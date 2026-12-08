@@ -20,7 +20,7 @@ static inline void lead_trk_default(lead_trk_t *t, int k)
     t->cho = 0;
     t->bright = t->reso = 0;                     /* (XOR 64: the neutral 64) */
     t->vel = 100;                                /* (as the keys play the patterns' tracks) */
-    t->rsv = 0;
+    t->treat = 0;
 }
 int lead_cmp(const lead_ev_t *a, const lead_ev_t *b);   /* the list's order: < 0, 0 (the same note), > 0 */
 void leads_index(leads_t *l);                    /* row0 from the list */

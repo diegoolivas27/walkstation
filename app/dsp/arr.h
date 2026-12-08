@@ -124,8 +124,14 @@ static inline int lead_shift(int now, int rec)
  * velocity its notes are recorded with (the keys have none: the app plays them with it), 1..127 */
 typedef struct {
     uint8_t program, chan, vol, pan, rev, cho, bright, reso;
-    uint8_t vel, rsv;
+    uint8_t vel, treat;                  /* treat: Walkstation, LEAD_TREAT_* (was rsv: 0 in songs saved before) */
 } lead_trk_t;
+/* Walkstation: an improvising melody track (after SOSA/TOUCH's four treatments): with a treatment on, the track plays
+ * notes made from the chord sounding while the song's sections play, beside whatever is written on it. Nothing is
+ * recorded. CHORD: the chord's tones together, every half bar and at a chord change; ARP: up and down them in
+ * eighths; LINE: a walk along the chord's scale in quarters; IMPROV: a wandering line in eighths and quarters with
+ * rests, by chance. The track's VELOCITY is theirs */
+enum { LEAD_TREAT_OFF, LEAD_TREAT_CHORD, LEAD_TREAT_ARP, LEAD_TREAT_LINE, LEAD_TREAT_IMPROV, LEAD_TREATS };
 /* a lead part as stored in a shared slot (plat.h OBJ_PAT0..): the header, then n notes (saved: 12 + 9 n bytes). The
  * slots hold user patterns too: a pattern is a bare pattern_t (no header: as patterns were stored before), a lead part
  * starts with LEAD_MAGIC (bytes A5 A5 44 4C: never a pattern's name, which is text) */

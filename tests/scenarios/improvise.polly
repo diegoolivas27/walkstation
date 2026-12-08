@@ -1,0 +1,99 @@
+# WALKSTATION, the improvising melody tracks (after SOSA/TOUCH's treatments): a melody track with a treatment on plays
+# notes made from the chord sounding while the song's sections play; nothing is recorded. SEL's list on a melody
+# track, IMPROVISE M1 (ALGORITHM): off, Chord, Arpeggio, Line, Improv. 120 BPM: an eighth is 250 ms. M1 is track 9.
+wait 300
+spin K2 15
+expect tempo 120
+poke_row 1
+tap EDIT
+turn ALGO 4
+expect lead_sel 1
+expect treat1 0
+tap SEL
+spin SELECT 20
+# (MEMORY is the last row)
+spin SELECT -1
+expect list_has_IMPROVISE_M1 1
+spin ALGO 2
+expect treat1 2
+wait 100
+shot improvise_list.png
+tap HOME
+tap HOME
+tap HOME
+expect page 1
+# Arpeggio: eighths while the section plays (the Intro, 2 bars, first: none there)
+hitreset
+tap PLAY
+wait 3800
+expect playing 1
+expect track_hits9 0
+wait 4300
+expect track_hits9 17
+expect lead_notes 0
+tap PLAY
+wait 200
+# each of the others plays too; off: silent again
+tap EDIT
+tap SEL
+spin SELECT 20
+spin SELECT -1
+spin ALGO -1
+expect treat1 1
+tap HOME
+tap HOME
+tap HOME
+expect page 1
+hitreset
+tap PLAY
+wait 8100
+# (a strike every half bar: 5 in the section so far)
+expect track_hits9 5
+tap PLAY
+wait 200
+tap EDIT
+tap SEL
+spin SELECT 20
+spin SELECT -1
+spin ALGO 2
+expect treat1 3
+tap HOME
+tap HOME
+tap HOME
+hitreset
+tap PLAY
+wait 8100
+# (quarters)
+expect track_hits9 9
+tap PLAY
+wait 200
+tap EDIT
+tap SEL
+spin SELECT 20
+spin SELECT -1
+spin ALGO 1
+expect treat1 4
+tap HOME
+tap HOME
+tap HOME
+hitreset
+tap PLAY
+wait 8100
+# (by chance, the same chances each start)
+expect track_hits9 8
+tap PLAY
+wait 200
+tap EDIT
+tap SEL
+spin SELECT 20
+spin SELECT -1
+spin ALGO -9
+expect treat1 0
+tap HOME
+tap HOME
+tap HOME
+hitreset
+tap PLAY
+wait 8100
+expect track_hits9 0
+tap PLAY

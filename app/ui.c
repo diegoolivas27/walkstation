@@ -3926,7 +3926,7 @@ static void action_run(int a)
     case A_JOB_VEL: case A_JOB_GATE: case A_JOB_XPOSE: case A_JOB_SHIFT: case A_JOB_CRESC:
         act_job(a - A_JOB_VEL);
         break;
-    case A_PH_STYLE: case A_HUMAN: case A_SCALE: break;
+    case A_PH_STYLE: case A_HUMAN: case A_SCALE: case A_TREAT: break;
     case A_PH_LOAD: act_phrase(); break;
     case A_JOB_COPY: act_job_copy(0); break;
     case A_JOB_MIX: act_job_copy(1); break;
@@ -4527,7 +4527,10 @@ static void list_change(int32_t e)
         name_turn(e);
         break;
     case LK_PICK:
-        if (lst.row[lst.sel].id == A_SCALE) {      /* (Walkstation: the keys' scale lock) */
+        if (lst.row[lst.sel].id == A_TREAT) {      /* (Walkstation: the melody track's improvising treatment) */
+            lead_trk_t *l = sel_lead();
+            lsnd_set(&l->treat, (int)(l->treat % LEAD_TREATS) + (int)e, 0, LEAD_TREATS - 1);
+        } else if (lst.row[lst.sel].id == A_SCALE) {      /* (Walkstation: the keys' scale lock) */
             int v = clampi((int)(proj.scale % NSCALES) + (int)e, 0, NSCALES - 1);
             if (v != proj.scale) {
                 proj.scale = (uint8_t)v;

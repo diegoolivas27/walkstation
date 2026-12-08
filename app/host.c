@@ -20,7 +20,7 @@
 static void run_ms(uint32_t ms);                    /* (plat_host.c, below the app) */
 static int find_name(const char *const *t, int n, const char *s);
 static const char *const BTN_N[NB];
-static uint32_t trk_hits[10], trk_last[10];         /* note-ons seen per track since hitreset (arr_track_hit moving;
+static uint32_t trk_hits[ARR_ALLTRK], trk_last[ARR_ALLTRK];         /* note-ons seen per track since hitreset (arr_track_hit moving;
                                                      * 10: ARR_ALLTRK) */
 static int host_fails;                              /* a command's failures (a missing file, an unknown style) */
 
@@ -170,6 +170,8 @@ int app_expect(const char *what, int *got_out)
         got = stp.val;
     else if (!strcmp(what, "swing_type"))         /* the song's swing: 0 off, 1 sixteenths, 2 eighths; its rate 1..7 */
         got = !SONG_F_SWING_RATE(csong()->flags) ? 0 : csong()->flags & SONG_F_SWING_8 ? 2 : 1;
+    else if (!strncmp(what, "treat", 5))          /* treatK: melody track K's (1..8) improvising treatment */
+        got = csong()->lead[(atoi(what + 5) - 1) & 7].treat;
     else if (!strcmp(what, "bpm_now"))            /* the tempo playing (a song's ramps in it) */
         got = arr_bpm_now;
     else if (!strncmp(what, "row_ramp", 8))       /* row_rampN: row N's tempo ramp in BPM */

@@ -1396,6 +1396,89 @@ static void lead_release(int key, uint32_t end)
 }
 /* the tick playing (its chord set, the patterns' notes started): the row's notes due, moved by the root's move
  * since they were played; play 0 (a clock catch-up's dropped tick): passed over */
+/* Walkstation: the improvising melody tracks (arr.h LEAD_TREAT_*). The chord's notes: its tones (CHORD, ARP), or its
+ * scale, the tones and the steps between that sit well on it (LINE, IMPROV), from the octave of middle C up two
+ * octaves, lowest first. im[]: each track's place on that ladder, its direction, the steps it sits out */
+static struct { int8_t at, dir; uint8_t skip; } im[ARR_LEADS];
+static uint32_t im_chord = 0xFFFFFFFFu;
+static int im_ladder(int scale, uint8_t *out)
+{
+    uint32_t m = chord_tones(chord.type);
+    int n = 0;
+    if (scale) {
+        if (!(m >> 1 & 1u) && !(m >> 3 & 1u))      /* the 9th, unless a b9 or a minor 3rd's neighbour is in the chord */
+            m |= 1u << 2;
+        else if (m >> 3 & 1u)
+            m |= 1u << 2 | 1u << 5;                /* a minor chord: the 9th and the 11th */
+        if (!(m >> 8 & 1u) && !(m >> 10 & 1u) && !(m >> 3 & 1u))
+            m |= 1u << 9;                          /* a major one: the 13th (not beside a b13 or a b7) */
+    }
+    for (int p = 60 + chord.root - (chord.root > 6 ? 12 : 0); p < 60 + 26 && n < 24; p++)
+        if (m >> ((p - chord.root + 120) % 12) & 1u)
+            out[n++] = (uint8_t)p;
+    return n;
+}
+static void improvise(uint32_t rt, int play)
+{
+    uint32_t now = arr_chord_pack(chord), bar = bar_len(&pat[cur]);
+    int changed = now != im_chord;
+    uint8_t lad[24];
+    if (!ld || rt % (ARR_PPQ / 2u))                /* an eighth's grid */
+        return;
+    im_chord = now;
+    for (int t = 0; t < ARR_LEADS; t++) {
+        int treat = ld->trk[t].treat, n, vel = ld->trk[t].vel & 127, chan = ld->trk[t].chan & 15, at, len = 0;
+        if (!treat || treat >= LEAD_TREATS || !play || tk[ARR_LD1 + t].mute)
+            continue;
+        vel = vel ? vel : 100;
+        n = im_ladder(treat >= LEAD_TREAT_LINE, lad);
+        if (n < 2)
+            continue;
+        if (treat == LEAD_TREAT_CHORD) {
+            if (!changed && rt % (bar / 2u ? bar / 2u : 960u))
+                continue;
+            for (int i = 0; i < n && i < 4; i++)   /* its lowest four tones, held to the next */
+                sw_start(rt, ARR_LD1 + t, lad[i], lad[i], vel - 6 * i > 1 ? vel - 6 * i : 1, chan, (int)(bar / 2u) - 40);
+            continue;
+        }
+        if (im[t].skip) {
+            im[t].skip--;
+            continue;
+        }
+        at = im[t].at;
+        if (!im[t].dir)
+            im[t].dir = 1;
+        if (treat == LEAD_TREAT_ARP) {
+            at += im[t].dir;
+            len = 200;
+        } else if (treat == LEAD_TREAT_LINE) {
+            at += im[t].dir;
+            len = 440;
+            im[t].skip = 1;                        /* quarters */
+        } else {
+            uint32_t r = sw_rnd();
+            if (r % 10u < 3u)                      /* a rest */
+                continue;
+            at += (int)(r >> 4) % 5 - 2;           /* a step or a skip either way, or the same again */
+            if (r >> 8 & 1u) {
+                len = 440;
+                im[t].skip = 1;
+            } else
+                len = 200;
+            vel += (int)(r >> 9) % 17 - 8;
+        }
+        if (at >= n) {                             /* the ladder's ends: back the other way */
+            at = n - 2;
+            im[t].dir = -1;
+        } else if (at < 0) {
+            at = 1;
+            im[t].dir = 1;
+        }
+        im[t].at = (int8_t)at;
+        vel = vel < 1 ? 1 : vel > 127 ? 127 : vel;
+        sw_start(rt, ARR_LD1 + t, lad[at], lad[at], vel, chan, len);
+    }
+}
 static void lead_tick(int play)
 {
     uint32_t rt = ld_tick++;
@@ -1403,6 +1486,7 @@ static void lead_tick(int play)
     lrec_due();
     if (!leads_heard() || !lead_sync())
         return;                                    /* (busy: its notes due play at the first tick after) */
+    improvise(rt, play);
     while (ld_i < ld_end) {
         const lead_ev_t *e = lead_at_c(ld, ld_i);
         int t, out;
