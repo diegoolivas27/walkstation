@@ -70,6 +70,8 @@ run res sh -c "$PY tools/gen_res.py $OUT/res.bin >/dev/null && \
 # the styles' chord parts: every Chord 1 / 2 note held an eighth or more is a chord tone or an allowed tension,
 # over the Pop template, the blues, the Andalusian progression and ten chord types (the real engine)
 run style-chords sh -c "$CC -std=c99 -Wall -Wextra -Werror -O1 -I$D -Itests/host -o $OUT/style_chords_test tests/host/style_chords_test.c tests/host/gm_stub.c $ARR && $OUT/style_chords_test"
+# Walkstation: the MIDI file recorder's writer (tools/walkstation_midi.py), without a FM-1
+run midi-file $PY tools/walkstation_midi.py --selftest
 # the QY70 style bank, without Yamaha's data: Polly's own styles coded as a bank (tools/qybank_synth.py); the C
 # decoder against the Python one; the bank written to a simulated flash, mounted, decoded, damaged
 run bank-codec $PY tools/qy70_codec.py --synthetic --ctest --image $OUT/synth.qyi
