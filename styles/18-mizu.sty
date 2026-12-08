@@ -1,0 +1,147 @@
+# Mizu (water): Walkstation's second style of its own, slow and still at ~62: a koto over a new-age pad, written over
+# C M7. The long notes are chord tones (C E G B); the pentatonic colour (D, A) is in grace notes and short runs only
+# (tests/host/style_chords_test.c). Almost no percussion: one triangle.
+# Main A (4 bars): the pad breathing bar by bar, the koto's four slow phrases, each a grace note into a held tone;
+# the bass on the root, every other bar.
+# Main B (4 bars): a shakuhachi's long melody, the koto under it in quiet broken chords, a choir pad added, the bass
+# moving to the 5th.
+# Intro (2 bars): the pad alone, then the koto's first phrase. Fill AB: the koto runs up; Fill BA: it runs down.
+# Ending (2 bars): the chord held, the koto's last three notes.
+style Mizu
+tempo 62
+
+track d1 type=bypass chan=10 vol=90 rev=110
+track d2 type=bypass chan=10 vol=90 rev=110   # shares channel 10 with d1: the same mixer
+track pc type=bypass chan=10 vol=90 rev=110
+track ba type=bass program=32 chan=2 lo=C1 hi=E3 hikey=F# vol=112 rev=40
+track c1 type=chord1 program=107 chan=3 lo=G3 hi=C6 hikey=F# vol=112 pan=52 rev=104
+track c2 type=chord2 program=88 chan=4 lo=E3 hi=C5 vol=98 pan=64 rev=112 cho=48
+track c3 type=chord2 program=91 chan=5 lo=G3 hi=E5 vol=84 pan=76 rev=116 cho=30
+track c4 type=chord1 program=77 chan=6 lo=C5 hi=C7 hikey=F# vol=96 pan=40 rev=112
+
+[intro]
+bars 2
+beats 4
+track c2
+1.1.0  E3+G3+C4 1880 46
+2.1.0  E3+G3+B3 1880 66
+track c1
+2.2.0   D5 110 70
+2.2.120 E5 800 84
+2.4.0   G4 440 66
+
+[main a]
+bars 4
+beats 4
+track d2
+3.1.0 otri 1400 24
+track ba
+1.1.0  C2 1880 100
+3.1.0  C2 1880 96
+track c1
+# four phrases: a grace note into a held chord tone, then an answer
+1.1.0   E5 110 76
+1.1.120 G5 800 92
+1.3.0   C5 440 74
+2.2.0   D5 110 66
+2.2.120 E5 1100 84
+3.1.0   A4 110 70
+3.1.120 C5 900 88
+3.3.240 A4 200 62
+3.4.0   G4 440 72
+4.1.0   E5 1400 86
+4.4.0   D5 200 64
+4.4.240 C5 220 60
+track c2
+1.1.0  E3+G3+C4 1880 72
+2.1.0  E3+G3+B3 1880 66
+3.1.0  E3+G3+C4 1880 72
+4.1.0  G3+B3+E4 1880 66
+
+[main b]
+bars 4
+beats 4
+track d2
+1.1.0 otri 1400 26
+3.3.0 mtri 440 22
+track ba
+1.1.0  C2 1880 104
+2.1.0  G1 1880 94
+3.1.0  C2 1880 104
+4.1.0  G1 920 94
+4.3.0  C2 920 90
+track c1
+# quiet broken chords under the melody (short notes: no need to be chord tones, but they are)
+grid 1.1 e C4 5...5...|5...5...|5...5...|5...5... len=200
+grid 1.1 e G4 .4...4..|.4...4..|.4...4..|.4...4.. len=200
+grid 1.1 e E5 ..4...4.|..4...4.|..4...4.|..4..... len=200
+grid 1.1 e C5 ...3...3|...3...3|...3...3|...3.... len=200
+track c4
+# the shakuhachi: long tones, a turn between them
+1.1.0   G5 1400 84
+1.4.0   A5 200 70
+1.4.240 G5 220 66
+2.1.0   E5 1800 80
+3.1.0   C6 1400 90
+3.4.0   B5 440 74
+4.1.0   G5 1880 82
+track c2
+1.1.0  E3+G3+C4 1880 80
+2.1.0  E3+G3+B3 1880 74
+3.1.0  E3+G3+C4 1880 80
+4.1.0  G3+B3+E4 1880 74
+track c3
+1.1.0  G3+C4+E4 3800 56
+3.1.0  G3+C4+E4 3800 62
+
+[fill ab]
+bars 1
+beats 4
+track ba
+1.1.0  C2 1880 100
+track c1
+# up the scale
+1.1.0   G4 200 66
+1.1.240 A4 200 68
+1.2.0   C5 200 72
+1.2.240 D5 200 74
+1.3.0   E5 200 78
+1.3.240 G5 200 82
+1.4.0   A5 200 84
+1.4.240 C6 220 88
+track c2
+1.1.0  E3+G3+C4 1880 72
+
+[fill ba]
+bars 1
+beats 4
+track d2
+1.1.0 otri 1400 26
+track ba
+1.1.0  C2 1880 100
+track c1
+# and down again
+1.1.0   C6 200 86
+1.1.240 A5 200 80
+1.2.0   G5 200 78
+1.2.240 E5 200 74
+1.3.0   D5 200 70
+1.3.240 C5 1100 72
+track c2
+1.1.0  E3+G3+C4 1880 70
+
+[ending]
+bars 2
+beats 4
+track d2
+2.1.0 otri 1880 24
+track ba
+1.1.0  C2 3800 96
+track c1
+1.1.0   G4 440 74
+1.2.0   C5 440 70
+1.3.0   E5 2800 64
+track c2
+1.1.0  E3+G3+C4 3800 72
+track c3
+1.1.0  G3+C4+E4 3800 50

@@ -75,7 +75,7 @@ run midi-file $PY tools/walkstation_midi.py --selftest
 # the QY70 style bank, without Yamaha's data: Polly's own styles coded as a bank (tools/qybank_synth.py); the C
 # decoder against the Python one; the bank written to a simulated flash, mounted, decoded, damaged
 run bank-codec $PY tools/qy70_codec.py --synthetic --ctest --image $OUT/synth.qyi
-run bank sh -c "$CC -std=c99 -Wall -Wextra -Werror -O2 -I$D -o $OUT/bank_test tests/host/bank_test.c $D/qybank.c $D/qydec.c && $OUT/bank_test $OUT/synth.qyi 18"
+run bank sh -c "$CC -std=c99 -Wall -Wextra -Werror -O2 -I$D -o $OUT/bank_test tests/host/bank_test.c $D/qybank.c $D/qydec.c && $OUT/bank_test $OUT/synth.qyi 20"
 # the arranger playing bank styles: hand-made ones (phrases repeated, controllers sent and reset, the Intro's held
 # chord, a switch while playing, a section of 800 notes), then every style of the synthetic bank
 run bank-arr sh -c "$CC -std=c99 -Wall -Wextra -Werror -O1 -DARR_TEST -I$D -Itests/host -o $OUT/bank_arr_test tests/host/bank_arr_test.c tests/host/gm_stub.c $ARR $D/qybank.c $D/qydec.c && $OUT/bank_arr_test $OUT/synth.qyi"

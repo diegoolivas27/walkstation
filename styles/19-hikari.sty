@@ -1,0 +1,186 @@
+# Hikari (light): Walkstation's third style of its own, the bright one, at ~96: mallets and bells over an electric
+# piano, written over C M7. The long notes are chord tones (C E G B); the pentatonic colour (D, A) is in the short
+# notes of the patterns only (tests/host/style_chords_test.c). A shaker and claves; a soft kick and rim in Main B.
+# Main A (4 bars): a vibraphone pattern in eighths over two bars, a glockenspiel answering high on the off-beats,
+# the electric piano's chords pushed an eighth early, a triangle on bars 1 and 3, the bass on root and 5th.
+# Main B (4 bars): the glockenspiel takes a melody, the vibraphone pattern opens up, a soft kick and rim under the
+# shaker, a bowed pad, the bass moving.
+# Intro (2 bars): a triangle and the chord, then the vibraphone pattern alone. Fill AB: the glockenspiel runs up into B;
+# Fill BA: the vibraphone falls back. Ending (2 bars): a last high note over the chord.
+style Hikari
+tempo 96
+
+track d1 type=bypass chan=10 vol=96 rev=70
+track d2 type=bypass chan=10 vol=96 rev=70   # shares channel 10 with d1: the same mixer
+track pc type=bypass chan=10 vol=96 rev=70
+track ba type=bass program=33 chan=2 lo=E1 hi=G3 hikey=F# vol=110 rev=24
+track c1 type=chord1 program=11 chan=3 lo=G4 hi=G6 hikey=F# vol=106 pan=44 rev=90
+track c2 type=chord2 program=5 chan=4 lo=G3 hi=E5 vol=98 pan=78 rev=70 cho=60
+track c3 type=chord2 program=92 chan=5 lo=E3 hi=C5 vol=82 pan=64 rev=100 cho=30
+track c4 type=chord1 program=9 chan=6 lo=C6 hi=C8 hikey=F# vol=96 pan=60 rev=100
+
+[intro]
+bars 2
+beats 4
+track d2
+1.1.0 otri 1400 40
+track c1
+grid 2.1 e C5 7..6..5. len=200
+grid 2.1 e G5 .5..5..4 len=200
+grid 2.1 e E5 ..4..4.. len=200
+track c2
+1.1.0  G3+C4+E4 1880 60
+track c3
+1.1.0  E3+G3+C4 3800 50
+
+[main a]
+bars 4
+beats 4
+track pc
+grid 1.1 s shaker 3.2.3.2.3.2.3.2.|3.2.3.2.3.2.3.2.|3.2.3.2.3.2.3.2.|3.2.3.2.3.2.3.2. len=100
+track d1
+grid 1.1 e claves ...4....|......3.|...4....|....3.3. len=120
+track ba
+1.1.0  C2 1200 104
+1.3.240 G1 220 84
+1.4.0  G1 440 92
+2.1.0  C2 1400 100
+2.4.0  E2 440 86
+3.1.0  C2 1200 104
+3.3.240 G1 220 84
+3.4.0  G1 440 92
+4.1.0  C2 920 100
+4.3.0  D2 220 84
+4.3.240 E2 220 86
+4.4.0  G2 440 90
+track c1
+# the vibraphone: a two-bar pattern in eighths, the 9th in passing
+grid 1.1 e C5 7..6..5.|7..6..5.|7..6..5.|7..6.5.. len=200
+grid 1.1 e G5 .5..5..4|.5..5...|.5..5..4|.5..5... len=200
+grid 1.1 e E5 ..4..4..|..4..4..|..4..4..|..4....4 len=200
+grid 1.1 e D5 ........|.......4|........|......4. len=200
+track c4
+# the glockenspiel: off-beat answers, high
+grid 1.1 e E6 ........|...5....|........|...5.... len=200
+grid 1.1 e G6 ......4.|........|......4.|........ len=200
+grid 1.1 e C7 ........|.....4..|........|.....5.. len=200
+track c2
+# the electric piano, each chord pushed an eighth early
+1.1.0   G3+C4+E4 1100 80
+1.4.240 G3+B3+E4 1160 70
+3.1.0   G3+C4+E4 1100 78
+3.4.240 B3+E4+G4 1160 72
+track d2
+# a triangle marks bars 1 and 3
+1.1.0 otri 920 34
+3.1.0 otri 920 30
+
+[main b]
+bars 4
+beats 4
+track pc
+grid 1.1 s shaker 3.2.3.2.3.2.3.2.|3.2.3.2.3.2.3.2.|3.2.3.2.3.2.3.2.|3.2.3.2.3.2.3.2. len=100
+track d1
+grid 1.1 e kick   5.......|5....3..|5.......|5....3.. len=120
+grid 1.1 e rim    ....4...|....4...|....4...|....4..3 len=120
+track d2
+grid 1.1 e claves ...4....|......3.|...4....|....3.3. len=120
+track ba
+1.1.0  C2 920 106
+1.3.0  E2 440 90
+1.4.0  G2 440 94
+2.1.0  C2 920 102
+2.3.0  G1 920 94
+3.1.0  C2 920 106
+3.3.0  E2 440 90
+3.4.0  G2 440 94
+4.1.0  B1 920 96
+4.3.0  G1 920 96
+track c1
+# the pattern opened up: the low note on the beat, the upper two after it
+grid 1.1 e C5 7...6...|7...6...|7...6...|7...6... len=200
+grid 1.1 e E5 .5...5..|.5...5..|.5...5..|.5...5.. len=200
+grid 1.1 e G5 ..5...5.|..5...5.|..5...5.|..5...5. len=200
+grid 1.1 e C6 ...4...4|...4...4|...4...4|...4.... len=200
+track c4
+# the glockenspiel's melody: held chord tones, short pentatonic steps between
+1.1.0   E6 440 84
+1.2.0   G6 920 88
+1.4.0   A6 200 76
+1.4.240 G6 220 74
+2.1.0   E6 1400 82
+2.4.0   D6 200 70
+2.4.240 E6 220 72
+3.1.0   G6 440 86
+3.2.0   C7 920 92
+3.4.0   A6 200 76
+3.4.240 G6 220 74
+4.1.0   E6 920 82
+4.3.0   D6 200 70
+4.3.240 C6 680 76
+track c2
+1.1.0   G3+C4+E4 1100 86
+1.4.240 G3+B3+E4 1160 76
+3.1.0   G3+C4+E4 1100 84
+3.4.240 B3+E4+G4 1160 78
+track c3
+1.1.0  E3+G3+C4 3800 62
+3.1.0  E3+G3+B3 3800 62
+
+[fill ab]
+bars 1
+beats 4
+track pc
+grid 1.1 s shaker 3.2.3.2.3.3.4.5. len=100
+track ba
+1.1.0  C2 920 104
+1.3.0  G1 920 96
+track c1
+grid 1.1 e C5 7..6.... len=200
+grid 1.1 e G5 .5..5... len=200
+track c4
+# up into Main B
+1.3.0   C6 200 74
+1.3.240 D6 200 78
+1.4.0   E6 200 82
+1.4.240 G6 220 88
+track c2
+1.1.0  G3+C4+E4 1880 78
+
+[fill ba]
+bars 1
+beats 4
+track pc
+grid 1.1 s shaker 3.2.3.2.3.2.2.1. len=100
+track d2
+1.4.0 otri 440 36
+track ba
+1.1.0  C2 1880 100
+track c1
+# the vibraphone falls back
+1.1.0   C6 200 86
+1.1.240 G5 200 78
+1.2.0   E5 200 80
+1.2.240 D5 200 72
+1.3.0   C5 200 76
+1.3.240 G4 1100 70
+track c2
+1.1.0  G3+B3+E4 1880 72
+
+[ending]
+bars 2
+beats 4
+track d2
+1.1.0 otri 1880 40
+track ba
+1.1.0  C2 3800 100
+track c1
+1.1.0   C5 440 80
+1.2.0   E5 440 76
+1.3.0   G5 2800 72
+track c4
+1.3.0   C7 2800 70
+track c2
+1.1.0  G3+C4+E4 3800 76
+track c3
+1.1.0  E3+G3+C4 3800 60

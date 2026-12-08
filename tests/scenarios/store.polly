@@ -22,7 +22,7 @@ poke_bad_style
 reboot
 expect song1_style1 33
 expect song2_style3 35
-expect song2_style2 133
+expect song2_style2 145
 expect song2_style0 32
 expect song2_style5 37
 # ---- the song picked is kept at once: S1 -> S2 -> S1 (SONG page 3's SONG knob), off 2 s later: S1 again

@@ -90,7 +90,7 @@ int main(int argc, char **argv)
                n, notes, ctl, secs * 1e3, worst * 1e3, qb_name(big), biggest, (unsigned)sizeof(qb_style_t),
                (unsigned)sizeof(qy_work_t), QB_RECMAX, (unsigned)QB_PRIORS);
     }
-    if (want == 18) {                             /* the synthetic bank (tools/qybank_synth.py) */
+    if (want == 20) {                             /* the synthetic bank (tools/qybank_synth.py) */
         int dense = -1, pop = -1;
         for (int i = 0; i < n; i++) {
             if (!strcmp(qb_name(i), "Dense"))
@@ -99,7 +99,7 @@ int main(int argc, char **argv)
                 pop = i;
         }
         CHECK(pop == 0 && qb_tempo(pop) == 105, "Pop first, at 105 (%d %d)", pop, qb_tempo(pop));
-        CHECK(dense == 17 && qb_tempo(dense) == 120, "Dense last, at 120");
+        CHECK(dense == 19 && qb_tempo(dense) == 120, "Dense last, at 120");
         if (qb_decode(dense, &st) == 0) {
             uint32_t len = (uint32_t)st.bars[1] * st.beats * 480u, tot = 0;
             for (int t = 0; t < 8; t++)
