@@ -3079,6 +3079,11 @@ EAS_U8 eas_stem_map[16];
 EAS_U8 eas_stem_on;
 EAS_I32 eas_stem_gain;
 
+STEM_SMALL static void eas_stem_add(EAS_I32 *st, const EAS_I32 *lr)   /* (small: the image is full) */
+{
+    for (EAS_INT i = 0; i < BUFFER_SIZE_IN_MONO_SAMPLES; i++)
+        st[i] += (lr[2 * i] + lr[2 * i + 1]) >> 1;
+}
 EAS_I32 VMAddSamples (S_VOICE_MGR *pVoiceMgr, EAS_I32 *pMixBuffer, EAS_I32 numSamples)
 {
     S_SYNTH *pSynth;
@@ -3182,11 +3187,8 @@ EAS_I32 VMAddSamples (S_VOICE_MGR *pVoiceMgr, EAS_I32 *pMixBuffer, EAS_I32 numSa
 #endif
             }
             /* Walkstation: the USB stems (gm.c): the voice's samples, mono, into its channel's stem too */
-            if (eas_stem_on && eas_stem_map[channel & 15] < EAS_STEMS) {
-                EAS_I32 *st = eas_stem_mix[eas_stem_map[channel & 15]];
-                for (EAS_INT i = 0; i < BUFFER_SIZE_IN_MONO_SAMPLES; i++)
-                    st[i] += (synthBuffer[2 * i] + synthBuffer[2 * i + 1]) >> 1;
-            }
+            if (eas_stem_on)
+                eas_stem_add(eas_stem_mix[eas_stem_map[channel & 15] & (EAS_STEMS - 1)], synthBuffer);
 
             /* voice is finished */
             if (done == EAS_TRUE)

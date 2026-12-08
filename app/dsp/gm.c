@@ -209,28 +209,25 @@ static int32_t prev_l, prev_r;
  * keys), each dry (the reverb and chorus are in the master alone), at the master's level and doubled to 44.1 kHz as
  * it is. Sonivox keeps a mix a stem only while a computer records (plat_usb_ch gives frames): nothing otherwise */
 #if GM_STEMS
-static int32_t stem_prev[EAS_STEMS];
-static inline int32_t stem16(int32_t mix)        /* a stem's sample as the master's 16 bits: its gain, the 6 dB made up */
+static int16_t stem_prev[EAS_STEMS];
+/* k EAS samples' stems to the block's frames from off: each sample as the master's 16 bits (its gain, the 6 dB made
+ * up: in 32 bits, the mix held to 17 first), and the halfway point before it. Built small: the image is full */
+STEM_SMALL static void stems_out(uint32_t off, uint32_t k)
 {
-    int32_t v = (int32_t)(((int64_t)mix * eas_stem_gain) >> 14);
-    return v > 32767 ? 32767 : v < -32768 ? -32768 : v;
-}
-static void stems_out(uint32_t off, uint32_t k)   /* k EAS samples' stems to the block's frames from off */
-{
-    uint32_t i = 0, s;
-    while (i < 2 * k) {
-        uint32_t run = 0, j;
+    uint32_t i;
+    for (i = 0; i < 2 * k; i++) {
+        uint32_t run = 0, s;
         int16_t *p = plat_usb_ch(off + i, &run);
-        if (!p || !run)
+        if (!p)
             return;
-        for (j = 0; j < run && i < 2 * k; j++, i++, p += PLAT_USB_CH_STRIDE)
-            for (s = 0; s < EAS_STEMS; s++) {
-                int32_t v = stem16(eas_stem_mix[s][i >> 1]);
-                if (i & 1u)
-                    p[s] = (int16_t)v, stem_prev[s] = v;
-                else
-                    p[s] = (int16_t)((v + stem_prev[s]) >> 1);
-            }
+        for (s = 0; s < EAS_STEMS; s++) {
+            int32_t v = eas_stem_mix[s][i >> 1];
+            v = (v > 65535 ? 65535 : v < -65535 ? -65535 : v) * eas_stem_gain >> 14;
+            v = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+            p[s] = (int16_t)(i & 1u ? v : (v + stem_prev[s]) >> 1);
+            if (i & 1u)
+                stem_prev[s] = (int16_t)v;
+        }
     }
 }
 #endif

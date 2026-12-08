@@ -138,6 +138,11 @@ void EAS_MixStream (EAS_PCM *pInputBuffer, EAS_I32 *pMixBuffer, EAS_I32 numSampl
 
 /* Walkstation: the USB stems (eas_voicemgt.c VMAddSamples) */
 #define EAS_STEMS 8
+#ifdef __clang__
+#define STEM_SMALL __attribute__((noinline, minsize))
+#else
+#define STEM_SMALL __attribute__((noinline))
+#endif
 extern EAS_I32 eas_stem_mix[EAS_STEMS][BUFFER_SIZE_IN_MONO_SAMPLES];
 extern EAS_U8 eas_stem_map[16];
 extern EAS_U8 eas_stem_on;
