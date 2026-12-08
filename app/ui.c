@@ -33,6 +33,7 @@ static void ne_key(int note);                   /* Notes, the note editor (edito
 static void ne_key_up(void);
 static void ne_knob(int kn, int32_t e);
 static void swing_apply(void);                 /* (Walkstation: the song's swing to the engine) */
+static void jobs_back(void);                   /* (Walkstation: back from a melody's JOBS list) */
 static void ne_delete(void);
 
 /* the screen reader (announce.c; fm1-reader): a message is sent as it is said (speak(), below, leaves that frame be) */
@@ -1551,6 +1552,9 @@ static void key_down(int k)
             ne_key(ui.knote[k]);                 /* Notes: at an empty place, entered */
     } else if (r == KR_PICK && song_page())
         song_key(k);                             /* SONG: white the row's loop, black its mutes */
+    else if (r == KR_PICK && b >= 0 && b < ARR_LEADS && ui.mute_bank)   /* Walkstation: after OCT+ (the mixer too):
+                                                 * black 1 .. 8 are M1 .. M8 */
+        set_track(ARR_TRACKS + b);
     else if (r == KR_PICK && b >= 0 && b < ARR_ALLTRK)
         set_track(b);                            /* the mixer: black key i, track i (1..8 the band's, 9, 10, 11: M1, M2,
                                                  * M3; M4..M8: ALGORITHM) */
@@ -1678,6 +1682,8 @@ static void song_key(int k)
         song_tap(w);
         return;
     }
+    if (ui.mute_bank)                            /* (Walkstation: OCT+ on the Song pages: black 1 .. 8, M1 .. M8) */
+        b = b >= 0 && b < ARR_LEADS ? ARR_TRACKS + b : -1;
     if (b < 0 || b >= ARR_ALLTRK)
         return;                                  /* black key 11: nothing */
     if (!g->nrows) {
@@ -2082,6 +2088,8 @@ static void button_up(int b)                     /* a tap: released before it wa
             slots_back();
         else if (lst.open && lst.bt)
             bt_back();
+        else if (lst.open && lst.jobs)
+            jobs_back();
         else if (lst.open)
             lst.open = 0;
         else
@@ -2097,6 +2105,13 @@ static void button_up(int b)                     /* a tap: released before it wa
         break;
     }
     case B_OCTDN: case B_OCTUP:
+        if (key_role() == KR_PICK) {             /* Walkstation: where the keys pick and play nothing (the Song pages:
+                                                  * the black keys' mutes; the mixer: the track they select): OCT+
+                                                  * black 1 .. 8 are M1 .. M8, OCT- the band's again (9 .. 11: M1 .. M3) */
+            ui.mute_bank = (uint8_t)(b == B_OCTUP);
+            say("BLACK KEYS", ui.mute_bank ? "M1 TO M8" : "THE BAND");
+            break;
+        }
         if (ui.page == P_LOOP || ui.page == P_LOOP2) {   /* the cursor: OCT+ a beat on, OCT- a beat back */
             cursor_move(b == B_OCTUP ? 1 : -1, 1);
             break;
@@ -3764,6 +3779,19 @@ static void bt_open(void)                        /* AUDIO DEVICE, SEL: its list 
     lst.sel = lst.top = 0;
     ui.pick_bt = 0;
 }
+static void jobs_open(void)                      /* JOBS M1, SEL: its list (HOME: back to the melody's) */
+{
+    lst.back_sel = lst.sel;
+    lst.back_top = lst.top;
+    lst.jobs = 1;
+    lst.sel = lst.top = 0;
+}
+static void jobs_back(void)
+{
+    lst.jobs = 0;
+    lst.sel = lst.back_sel;
+    lst.top = lst.back_top;
+}
 static void bt_back(void)
 {
     lst.bt = 0;
@@ -3888,6 +3916,9 @@ static void action_run(int a)
         bt_midi_set(!bt.midi);
         say("BT MIDI", bt.midi ? "ON" : "OFF");
         return;
+    case A_JOBS:
+        jobs_open();
+        return;                                  /* (the list stays: the jobs in it) */
     case A_BT_ADEV:
         bt_open();
         return;                                  /* (the list stays: the devices in it) */
@@ -4446,7 +4477,7 @@ static void presets(int32_t e)
 static void list_open(void)
 {
     int a;
-    lst.slots = lst.bt = 0;
+    lst.slots = lst.bt = lst.jobs = 0;
     lst.open = 1;
     lst.sel = lst.top = 0;
     list_build();

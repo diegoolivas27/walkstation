@@ -1,0 +1,47 @@
+# WALKSTATION, the black keys' bank where the keys pick and play nothing: the mixer (the track they select) and the
+# Song pages (the section's mutes). As before, black 1 .. 8 are the band's instruments and 9 .. 11 M1 .. M3; OCT+
+# makes black 1 .. 8 M1 .. M8, OCT- the band's again. The octave of the keys is not changed there.
+wait 300
+poke_row 1
+expect key_bank 0
+# the mixer
+tap LFO
+expect page 10
+tapkey b4
+expect lead_sel 0
+expect track 5
+tap OCT+
+expect key_bank 1
+expect msgtext_is_BLACK_KEYS_M1_TO_M8 1
+tapkey b4
+expect lead_sel 5
+tapkey b7
+expect lead_sel 8
+tap OCT-
+expect key_bank 0
+tapkey b4
+expect lead_sel 0
+expect track 5
+tapkey b9
+expect lead_sel 2
+# the Song page: the section's mutes
+tap HOME
+tap HOME
+expect page 1
+spin K1 -9
+expect cursor 1
+tapkey b9
+expect row_lmute1 2
+tapkey b9
+expect row_lmute1 0
+tap OCT+
+tapkey b7
+expect row_lmute1 128
+expect msgtext_is_M8_MUTED 1
+tapkey b0
+expect row_lmute1 129
+expect row_mute1 0
+tap OCT-
+tapkey b0
+expect row_mute1 1
+expect row_lmute1 129

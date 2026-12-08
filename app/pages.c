@@ -214,6 +214,9 @@ static struct {
     uint8_t marks_asked;                             /* ... their melody asked about on leaving (no answer: kept) */
     uint8_t song_rec;                                /* REC on SONG: the rows written from HOME + keys, the mutes */
     uint32_t ksound;                                 /* stopped: the chord keys sounding on C1's channel (bit = key) */
+    uint8_t mute_bank;                               /* Walkstation: the black keys on the Song pages (mutes) and the
+                                                      * mixer (the track): 0 the band's (9 .. 11: M1 .. M3), 1 M1 .. M8
+                                                      * (OCT+ / OCT-) */
     uint8_t follow_told, follow_hint;                /* REC kept a track with notes on its chord type: told (bit t), the
                                                       * footer's hint showing (ui.c rec_as_played) */
     uint8_t ksound_ch[NKEYS];                        /* ... the channel each one went to */
@@ -274,7 +277,7 @@ enum { LK_KNOB, LK_MORE, LK_NAME, LK_ACTION, LK_PICK, LK_SUB, LK_SLOT };
 enum { A_LOAD_PROG, A_CLEAR_LOOP, A_PLAY_FROM, A_INSERT_ROW, A_DELETE_ROW, A_CLEAR_SONG, A_COPY_SONG, A_ERASE_TRACK,
        A_CLEAR_PATTERN, A_BACK_TO_STYLE, A_ERASE_LEAD_ROW, A_ERASE_LEAD, A_QUANT_LEAD_ROW, A_COPY_LEAD, A_MATCH_BARS, A_SLOTS,
        A_CLEAR_CHORD, A_STEP, A_STYLE_TEMPO, A_FACTORY_RESET, A_NEW_SONG, A_USB_AUDIO, A_PC_AUDIO, A_BT_AUDIO,
-       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, A_JOB_SHIFT, A_JOB_CRESC, A_JOB_COPY, A_JOB_MIX, A_PH_STYLE, A_PH_LOAD, A_HUMAN, A_SCALE, A_TREAT, NACTIONS };
+       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, A_JOB_SHIFT, A_JOB_CRESC, A_JOB_COPY, A_JOB_MIX, A_PH_STYLE, A_PH_LOAD, A_HUMAN, A_SCALE, A_TREAT, A_JOBS, NACTIONS };
 static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PROGRESSION", "PLAY FROM SECTION",
                                                   "INSERT SECTION", "DELETE SECTION", "CLEAR SECTIONS", "COPY SONG TO",
                                                   "CLEAR C", "CLEAR", "BACK TO STYLE", "CLEAR M IN SECTION",
@@ -283,7 +286,7 @@ static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PRO
                                                   "FACTORY RESET", "NEW SONG", "USB AUDIO",
                                                   "COMPUTER AUDIO", "BT AUDIO", "AUDIO DEVICE", "BT MIDI", "DEVICE",
                                                   "LOOK AGAIN", "FORGET", "VELOCITY M", "GATE M", "TRANSPOSE M", "SHIFT M", "CRESCENDO M",
-                                                  "COPY M TO TRACK", "MIX M INTO TRACK", "PHRASE STYLE", "PHRASE", "HUMANIZE", "KEYS SCALE", "IMPROVISE M"};
+                                                  "COPY M TO TRACK", "MIX M INTO TRACK", "PHRASE STYLE", "PHRASE", "HUMANIZE", "KEYS SCALE", "IMPROVISE M", "JOBS"};
 static const char *const TREAT_NAME[LEAD_TREATS] = {"off", "Chord", "Arpeggio", "Line", "Improv"};
 /* Walkstation: scale lock: the keys playing a pitched instrument or a melody give the scale's notes only (a key off
  * the scale: the scale's note below it, else above). The scale's root: the song's TRANSPOSE (C as written). The
@@ -346,6 +349,7 @@ static struct {
     uint8_t open, n, sel, top;
     uint8_t slots;                                   /* the SLOTS list (SEL's SLOTS: the 16 shared slots) */
     uint8_t bt;                                      /* the AUDIO DEVICE list (Setup's: bt.c) */
+    uint8_t jobs;                                    /* Walkstation: a melody's JOBS list (list_jobs) */
     uint8_t back_sel, back_top;                      /* the list it came from: its row (HOME goes back there) */
     struct { const char *name; char val[24]; uint8_t kind, id; } row[LIST_ROWS];
 } lst;
@@ -4974,6 +4978,10 @@ static const struct { uint8_t btn; uint32_t pages; const char *title, *l1, *l2; 
      "OCT+ moves it forward; BAR and BEAT jump to a place."},
     {B_OCTUP, PG(P_LOOP) | PG(P_LOOP2), "Cursor", "Moves the cursor forward a beat. The chords don't change.",
      "OCT- moves it back; BAR and BEAT jump to a place."},
+    {B_OCTDN, PG_SONG | PG(P_MIXER) | PG(P_TONE), "Black keys", "Black keys 1 to 8 are the band again.",
+     "OCT+ makes them M1 to M8."},
+    {B_OCTUP, PG_SONG | PG(P_MIXER) | PG(P_TONE), "Black keys", "Black keys 1 to 8 are M1 to M8.",
+     "OCT- makes them the band again."},
     {B_OCTDN, PG_ANY, "Octave", "The keys an octave down.", "Hold both for 5 seconds for update mode."},
     {B_OCTUP, PG_ANY, "Octave", "The keys an octave up.", "Hold both for 5 seconds for update mode."},
 };
@@ -5107,6 +5115,38 @@ static void list_bt_audio(void)
         list_add(ACTION_NAME[A_BT_FORGET], nm, LK_PICK, A_BT_FORGET);
     }
 }
+/* Walkstation: JOBS M1's list (the melody list's JOBS row, SEL): VELOCITY / GATE / TRANSPOSE / SHIFT / CRESCENDO M1
+ * SECTION 3 by the amount at the right (ALGORITHM), COPY / MIX M1 SECTION 3 to (ALGORITHM) another track; SEL does
+ * it, HOME goes back to the melody's list */
+static void list_jobs(void)
+{
+    int lr = lead_row();
+    static char jn[7][24], jv[7][8];   /* ("CRESCENDO M1 SECTION 16": 23) */
+    static const char *const JW[7] = {"VELOCITY ", "GATE ", "TRANSPOSE ", "SHIFT ", "CRESCENDO ", "COPY ", "MIX "};
+    int me = sel_trk() - ARR_LD1;
+    if (job_to >= ARR_LEADS || job_to == me)
+        job_to = (uint8_t)((me + 1) % ARR_LEADS);
+    for (int j = 5; j < 7; j++) {    /* COPY / MIX M1 SECTION 3, to (ALGORITHM) another track */
+        char *q = cat_s(cat_s(cat_s(jn[j], JW[j]), TRACK_NAME[sel_trk()]), " SECTION ");
+        itoa_u((uint32_t)lr + 1u, q);
+        cat_s(cat_s(jv[j], "to "), TRACK_NAME[ARR_LD1 + job_to]);
+    }
+    for (int j = 0; j < 5; j++) {
+        char *q = cat_s(cat_s(cat_s(jn[j], JW[j]), TRACK_NAME[sel_trk()]), " SECTION ");
+        int v = job_val[j];
+        itoa_u((uint32_t)lr + 1u, q);
+        q = jv[j];
+        if (j != 1)
+            *q++ = v < 0 ? '-' : '+';
+        q = itoa_u((uint32_t)(v < 0 ? -v : v), q);
+        if (j == 1)
+            *q++ = '%';
+        *q = 0;
+        list_add(jn[j], jv[j], LK_PICK, A_JOB_VEL + j);
+    }
+    list_add(jn[5], jv[5], LK_PICK, A_JOB_COPY);
+    list_add(jn[6], jv[6], LK_PICK, A_JOB_MIX);
+}
 /* the list of this screen: HOME and SONG on their own, the other buttons' pages together */
 static void list_build(void)
 {
@@ -5114,6 +5154,13 @@ static void list_build(void)
     knob_t k[4];
     char *nm = list_name();
     lst.n = 0;
+    if (lst.jobs) {                                  /* a melody's JOBS */
+        if (app.lead)
+            list_jobs();
+        if (lst.sel >= lst.n)
+            lst.sel = (uint8_t)(lst.n ? lst.n - 1 : 0);
+        return;
+    }
     if (lst.bt) {                                    /* AUDIO DEVICE: the remembered, the new ones found, LOOK AGAIN,
                                                       * FORGET */
         list_bt_audio();
@@ -5223,32 +5270,10 @@ static void list_build(void)
                 itoa_u(ui.pick_lrow + 1u, cat_s(v, "from "));
                 list_add(cp, v, LK_PICK, A_COPY_LEAD);
             }
-            {   /* Walkstation: VELOCITY / GATE / TRANSPOSE M1 IN SECTION 3, by the amount at the right (ALGORITHM) */
-                static char jn[7][24], jv[7][8];   /* ("CRESCENDO M1 SECTION 16": 23) */
-                static const char *const JW[7] = {"VELOCITY ", "GATE ", "TRANSPOSE ", "SHIFT ", "CRESCENDO ", "COPY ", "MIX "};
-                int me = sel_trk() - ARR_LD1;
-                if (job_to >= ARR_LEADS || job_to == me)
-                    job_to = (uint8_t)((me + 1) % ARR_LEADS);
-                for (int j = 5; j < 7; j++) {    /* COPY / MIX M1 SECTION 3, to (ALGORITHM) another track */
-                    char *q = cat_s(cat_s(cat_s(jn[j], JW[j]), TRACK_NAME[sel_trk()]), " SECTION ");
-                    itoa_u((uint32_t)lr + 1u, q);
-                    cat_s(cat_s(jv[j], "to "), TRACK_NAME[ARR_LD1 + job_to]);
-                }
-                for (int j = 0; j < 5; j++) {
-                    char *q = cat_s(cat_s(cat_s(jn[j], JW[j]), TRACK_NAME[sel_trk()]), " SECTION ");
-                    int v = job_val[j];
-                    itoa_u((uint32_t)lr + 1u, q);
-                    q = jv[j];
-                    if (j != 1)
-                        *q++ = v < 0 ? '-' : '+';
-                    q = itoa_u((uint32_t)(v < 0 ? -v : v), q);
-                    if (j == 1)
-                        *q++ = '%';
-                    *q = 0;
-                    list_add(jn[j], jv[j], LK_PICK, A_JOB_VEL + j);
-                }
-                list_add(jn[5], jv[5], LK_PICK, A_JOB_COPY);
-                list_add(jn[6], jv[6], LK_PICK, A_JOB_MIX);
+            {   /* Walkstation: JOBS M1 (its own list: list_jobs), IMPROVISE M1 */
+                static char jr[12];
+                cat_s(cat_s(jr, "JOBS "), TRACK_NAME[sel_trk()]);
+                list_add(jr, 0, LK_SUB, A_JOBS);
                 {   /* Walkstation: IMPROVISE M1 (ALGORITHM: off, Chord, Arpeggio, Line, Improv): arr.h LEAD_TREAT_* */
                     static char tn[16];
                     cat_s(cat_s(tn, "IMPROVISE "), TRACK_NAME[sel_trk()]);

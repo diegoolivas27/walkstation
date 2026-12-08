@@ -329,7 +329,9 @@ tap PLAY
 wait 100
 expect lead_notes 9
 expect lead_count1_4 2
-# ---- WALKSTATION jobs on M1's notes in section 4 (after the QY100's Modify Velocity / Gate Time / Transpose)
+# ---- WALKSTATION jobs on M1's notes in section 4 (after the QY100's Modify Velocity / Gate Time / Transpose):
+# the melody's list, JOBS M1 (row 7), SEL: its own list (VELOCITY 0, GATE 1, TRANSPOSE 2, SHIFT 3, CRESCENDO 4, COPY 5,
+# MIX 6); HOME goes back to the melody's list
 expect lead8_vel 80
 expect lead8_len 290
 expect lead8_note 62
@@ -337,6 +339,8 @@ tap EDIT
 tap SEL
 spin SELECT 4
 expect list_sel 7
+tap SEL
+expect list_sel 0
 wait 100
 shot jobs_list.png
 tap SEL
@@ -345,15 +349,21 @@ expect msgtext_is_VELOCITY_CHANGED_M1_SECTION_4 1
 expect lead8_vel 90
 # gate: 80 % of 290 ticks
 tap SEL
-spin SELECT 5
-expect list_sel 8
+spin SELECT 4
+expect list_sel 7
+tap SEL
+spin SELECT 1
+expect list_sel 1
 tap SEL
 wait 50
 expect lead8_len 232
 # transpose: the amount turned from +12 down to +7 with ALGORITHM
 tap SEL
-spin SELECT 6
-expect list_sel 9
+spin SELECT 4
+expect list_sel 7
+tap SEL
+spin SELECT 2
+expect list_sel 2
 spin ALGO -5
 wait 50
 shot jobs_amount.png
@@ -376,8 +386,11 @@ expect lead8_pos 1290
 expect lead9_pos 2131
 tap EDIT
 tap SEL
-spin SELECT 7
-expect list_sel 10
+spin SELECT 4
+expect list_sel 7
+tap SEL
+spin SELECT 3
+expect list_sel 3
 tap SEL
 wait 50
 expect msgtext_is_SHIFTED_M1_SECTION_4 1
@@ -385,8 +398,11 @@ expect lead8_pos 1410
 expect lead9_pos 2251
 # crescendo: +30 by the section's end
 tap SEL
-spin SELECT 8
-expect list_sel 11
+spin SELECT 4
+expect list_sel 7
+tap SEL
+spin SELECT 4
+expect list_sel 4
 tap SEL
 wait 50
 expect msgtext_is_CRESCENDO_M1_SECTION_4 1
@@ -396,8 +412,11 @@ expect lead9_vel 98
 # copy M1 to M2 (the track at the right), then transpose M1 and mix it in: M2 has both
 expect lead_count2_4 0
 tap SEL
-spin SELECT 9
-expect list_sel 12
+spin SELECT 4
+expect list_sel 7
+tap SEL
+spin SELECT 5
+expect list_sel 5
 wait 100
 shot jobs_copy.png
 tap SEL
@@ -406,12 +425,19 @@ expect msgtext_is_COPIED_M1_>_M2 1
 expect lead_count2_4 2
 expect lead_count1_4 2
 tap SEL
-spin SELECT 6
+spin SELECT 4
+expect list_sel 7
+tap SEL
+spin SELECT 2
+expect list_sel 2
 tap SEL
 wait 50
 tap SEL
-spin SELECT 10
-expect list_sel 13
+spin SELECT 4
+expect list_sel 7
+tap SEL
+spin SELECT 6
+expect list_sel 6
 tap SEL
 wait 50
 expect msgtext_is_MIXED_M1_>_M2 1
@@ -424,3 +450,16 @@ release HOME
 wait 50
 expect msgtext_is_UNDO_MIX 1
 expect lead_count2_4 2
+# ---- JOBS M1's list: HOME goes back to the melody's list, on its row; HOME again closes it
+tap SEL
+spin SELECT 4
+expect list_sel 7
+tap SEL
+expect list_sel 0
+expect list_has_VELOCITY_M1_SECTION_4 1
+tap HOME
+expect list_open 1
+expect list_sel 7
+expect list_has_VELOCITY_M1_SECTION_4 0
+tap HOME
+expect list_open 0

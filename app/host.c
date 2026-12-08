@@ -170,6 +170,8 @@ int app_expect(const char *what, int *got_out)
         got = stp.val;
     else if (!strcmp(what, "swing_type"))         /* the song's swing: 0 off, 1 sixteenths, 2 eighths; its rate 1..7 */
         got = !SONG_F_SWING_RATE(csong()->flags) ? 0 : csong()->flags & SONG_F_SWING_8 ? 2 : 1;
+    else if (!strcmp(what, "key_bank"))           /* the black keys' bank (OCT+ / OCT- where the keys pick) */
+        got = ui.mute_bank;
     else if (!strncmp(what, "treat", 5))          /* treatK: melody track K's (1..8) improvising treatment */
         got = csong()->lead[(atoi(what + 5) - 1) & 7].treat;
     else if (!strcmp(what, "bpm_now"))            /* the tempo playing (a song's ramps in it) */
