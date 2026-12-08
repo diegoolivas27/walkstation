@@ -287,10 +287,10 @@ static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PRO
 /* Walkstation: scale lock: the keys playing a pitched instrument or a melody give the scale's notes only (a key off
  * the scale: the scale's note below it, else above). The scale's root: the song's TRANSPOSE (C as written). The
  * project's own (app.h proj.scale); the notes recorded are the ones heard. SCALE_MASK: bit n, n semitones over the root */
-#define NSCALES 9
+#define NSCALES 12
 static const char *const SCALE_NAME[NSCALES] = {"off", "Major", "Minor", "Maj pent", "Min pent", "Dorian", "Mixolyd",
-                                                "In", "Ryukyu"};
-static const uint16_t SCALE_MASK[NSCALES] = {0xFFF, 0xAB5, 0x5AD, 0x295, 0x4A9, 0x6AD, 0x6B5, 0x1A3, 0x8B1};
+                                                "In", "Ryukyu", "Hirajoshi", "Yo", "Iwato"};
+static const uint16_t SCALE_MASK[NSCALES] = {0xFFF, 0xAB5, 0x5AD, 0x295, 0x4A9, 0x6AD, 0x6B5, 0x1A3, 0x8B1, 0x18D, 0x2A5, 0x463};
 /* Walkstation: the jobs' amounts (a track's notes in a section: ui.c act_job), picked with ALGORITHM on their rows:
  * velocity -60 .. +60, gate 10 .. 200 %, transpose -24 .. +24 semitones, shift -960 .. +960 ticks (480 a quarter
  * note), crescendo -60 .. +60 (the velocity change reached at the section's end). Kept until power-off.
