@@ -54,7 +54,7 @@ credits = "Forked from Polly by Charles Vestal. Built on fm1-base and felucca-bs
 
 # firmware.json, for firmware hubs (fm1-base docs/FIRMWARE-JSON.md)
 author = "Diego Olivas"
-description = "Polly is a pocket arranger for the M-VAVE FM-1, inspired by the Yamaha QY70. A style plays a band of eight instruments, and the chords you play steer it. Songs are made of sections, each playing a chord progression, with two melodies running along them. The sounds come from the General MIDI set of Sonivox EAS, and MIDI in plays them too, so Polly also works as a General MIDI sound module."
+description = "Walkstation is a QY100-style pocket sequencer for the M-VAVE FM-1, forked from Polly. A style plays a band of eight instruments, and the chords you play steer it. Songs are made of sections, each playing a chord progression, with eight melody tracks running along them. It adds step recording, jobs, play effects, a phrase library, improvising tracks and scale lock. The sounds come from the General MIDI set of Sonivox EAS, and MIDI in plays them too."
 tags = ["arranger", "chords", "sequencer", "general-midi", "midi"]
 install = "https://github.com/diegoolivas27/walkstation/releases"
 site = "https://github.com/diegoolivas27/walkstation"

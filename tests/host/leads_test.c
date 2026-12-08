@@ -137,6 +137,29 @@ static void test_quantise(void)
           "at the row's end: the line before");
     CHECK(lead_pos(lead_at(&L, L.row0[2])) == 5, "row 3 untouched");
     CHECK(leads_quantise(&L, 2, -1, 1, 0) == 0, "grid off: nothing");
+    /* Walkstation's jobs (leads_job): strum, stretch */
+    leads_clear(&L);
+    {
+        static const uint8_t CH[3] = {60, 64, 67};
+        for (int i = 0; i < 3; i++)                /* a chord of LD1 at 480, one LD2 note with it, an LD1 note at 1900 */
+            add(0, 480, CH[i], 0);
+        add(0, 480, 72, 1);
+        add(0, 1900, 62, 0);
+        CHECK(L.n == 5 && leads_job(&L, 0, 0, LJ_STRUM, 20, 1920) == 2, "strum up: the chord's upper two moved");
+        CHECK(ordered() && lead_pos(lead_at(&L, 0)) == 480 && lead_at(&L, 0)->note == 60, "C stays");
+        CHECK(lead_trk(lead_at(&L, 1)) == 1 && lead_pos(lead_at(&L, 1)) == 480, "LD2's note untouched");
+        CHECK(lead_pos(lead_at(&L, 2)) == 500 && lead_at(&L, 2)->note == 64 && lead_pos(lead_at(&L, 3)) == 520 &&
+                  lead_at(&L, 3)->note == 67, "E 20 later, G 40");
+        CHECK(leads_job(&L, 0, 0, LJ_STRUM, 20, 1920) == 0, "again: no notes start together, nothing");
+        CHECK(leads_job(&L, 0, 0, LJ_STRETCH, 50, 1920) == 4 && L.n == 5 && ordered(), "stretch to half: LD1 four");
+        CHECK(lead_pos(lead_at(&L, 0)) == 240 && lead_len(lead_at(&L, 0)) == 120 && lead_pos(lead_at(&L, 1)) == 250,
+              "half the places, half the lengths");
+        CHECK(lead_pos(lead_at(&L, 3)) == 480 && lead_trk(lead_at(&L, 3)) == 1 && lead_pos(lead_at(&L, 4)) == 950,
+              "LD2's still at 480; the last at 950");
+        CHECK(leads_job(&L, 0, 0, LJ_STRETCH, 400, 1920) == 4 && L.n == 4 && ordered(), "to four times: the last past the end, gone");
+        CHECK(lead_pos(lead_at(&L, 0)) == 480 && lead_trk(lead_at(&L, 0)) == 1 && lead_pos(lead_at(&L, 1)) == 960 &&
+                  lead_pos(lead_at(&L, 3)) == 1040, "LD2's first now; C at 960, G at 1040");
+    }
     /* a part's notes erased (SLOTS' FREE): part 1's move up */
     leads_clear(&L);
     for (int i = 0; i < LEAD_PART_NOTES + 5; i++)

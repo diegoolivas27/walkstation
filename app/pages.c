@@ -277,7 +277,7 @@ enum { LK_KNOB, LK_MORE, LK_NAME, LK_ACTION, LK_PICK, LK_SUB, LK_SLOT };
 enum { A_LOAD_PROG, A_CLEAR_LOOP, A_PLAY_FROM, A_INSERT_ROW, A_DELETE_ROW, A_CLEAR_SONG, A_COPY_SONG, A_ERASE_TRACK,
        A_CLEAR_PATTERN, A_BACK_TO_STYLE, A_ERASE_LEAD_ROW, A_ERASE_LEAD, A_QUANT_LEAD_ROW, A_COPY_LEAD, A_MATCH_BARS, A_SLOTS,
        A_CLEAR_CHORD, A_STEP, A_STYLE_TEMPO, A_FACTORY_RESET, A_NEW_SONG, A_USB_AUDIO, A_PC_AUDIO, A_BT_AUDIO,
-       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, A_JOB_SHIFT, A_JOB_CRESC, A_JOB_COPY, A_JOB_MIX, A_PH_STYLE, A_PH_LOAD, A_HUMAN, A_SCALE, A_TREAT, A_JOBS, A_PXPOSE, NACTIONS };
+       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, A_JOB_SHIFT, A_JOB_CRESC, A_JOB_COPY, A_JOB_MIX, A_PH_STYLE, A_PH_LOAD, A_HUMAN, A_SCALE, A_TREAT, A_JOBS, A_PXPOSE, A_JOB_STRETCH, A_JOB_STRUM, NACTIONS };
 static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PROGRESSION", "PLAY FROM SECTION",
                                                   "INSERT SECTION", "DELETE SECTION", "CLEAR SECTIONS", "COPY SONG TO",
                                                   "CLEAR C", "CLEAR", "BACK TO STYLE", "CLEAR M IN SECTION",
@@ -286,7 +286,7 @@ static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PRO
                                                   "FACTORY RESET", "NEW SONG", "USB AUDIO",
                                                   "COMPUTER AUDIO", "BT AUDIO", "AUDIO DEVICE", "BT MIDI", "DEVICE",
                                                   "LOOK AGAIN", "FORGET", "VELOCITY M", "GATE M", "TRANSPOSE M", "SHIFT M", "CRESCENDO M",
-                                                  "COPY M TO TRACK", "MIX M INTO TRACK", "PHRASE STYLE", "PHRASE", "HUMANIZE", "KEYS SCALE", "IMPROVISE M", "JOBS", "PLAY TRANSPOSE"};
+                                                  "COPY M TO TRACK", "MIX M INTO TRACK", "PHRASE STYLE", "PHRASE", "HUMANIZE", "KEYS SCALE", "IMPROVISE M", "JOBS", "PLAY TRANSPOSE", "STRETCH M", "STRUM M"};
 static const char *const TREAT_NAME[LEAD_TREATS] = {"off", "Chord", "Arpeggio", "Line", "Improv"};
 /* Walkstation: scale lock: the keys playing a pitched instrument or a melody give the scale's notes only (a key off
  * the scale: the scale's note below it, else above). The scale's root: the song's TRANSPOSE (C as written). The
@@ -299,7 +299,12 @@ static const uint16_t SCALE_MASK[NSCALES] = {0xFFF, 0xAB5, 0x5AD, 0x295, 0x4A9, 
  * velocity -60 .. +60, gate 10 .. 200 %, transpose -24 .. +24 semitones, shift -960 .. +960 ticks (480 a quarter
  * note), crescendo -60 .. +60 (the velocity change reached at the section's end). Kept until power-off.
  * job_to: the track COPY / MIX write to (0..ARR_LEADS-1: never the one selected) */
-static int16_t job_val[5] = {10, 80, 12, 120, 30};
+static int16_t job_val[LJ_N] = {10, 80, 12, 120, 30, 50, 20};   /* (.. stretch 25 .. 400 %, strum -60 .. +60 ticks) */
+/* a job row's action as its job (leads.h LJ_*), -1 not one */
+static int job_of(int id)
+{
+    return id >= A_JOB_VEL && id <= A_JOB_CRESC ? id - A_JOB_VEL : id == A_JOB_STRETCH ? LJ_STRETCH : id == A_JOB_STRUM ? LJ_STRUM : -1;
+}
 static uint8_t job_to = 1;
 /* Walkstation: the phrase library (after the QY100's preset phrases): one instrument's line from any factory style's
  * section, put into the selected instrument of the groove playing. A phrase is (style, section, instrument): ph_sty,
@@ -5121,8 +5126,9 @@ static void list_bt_audio(void)
 static void list_jobs(void)
 {
     int lr = lead_row();
-    static char jn[7][24], jv[7][8];   /* ("CRESCENDO M1 SECTION 16": 23) */
-    static const char *const JW[7] = {"VELOCITY ", "GATE ", "TRANSPOSE ", "SHIFT ", "CRESCENDO ", "COPY ", "MIX "};
+    static char jn[9][24], jv[9][8];   /* ("CRESCENDO M1 SECTION 16": 23) */
+    static const char *const JW[9] = {"VELOCITY ", "GATE ", "TRANSPOSE ", "SHIFT ", "CRESCENDO ", "COPY ", "MIX ",
+                                      "STRETCH ", "STRUM "};
     int me = sel_trk() - ARR_LD1;
     if (job_to >= ARR_LEADS || job_to == me)
         job_to = (uint8_t)((me + 1) % ARR_LEADS);
@@ -5146,6 +5152,19 @@ static void list_jobs(void)
     }
     list_add(jn[5], jv[5], LK_PICK, A_JOB_COPY);
     list_add(jn[6], jv[6], LK_PICK, A_JOB_MIX);
+    for (int j = 7; j < 9; j++) {    /* STRETCH M1 SECTION 3 (50%), STRUM M1 SECTION 3 (+20) */
+        char *q = cat_s(cat_s(cat_s(jn[j], JW[j]), TRACK_NAME[sel_trk()]), " SECTION ");
+        int v = job_val[j - 2];
+        itoa_u((uint32_t)lr + 1u, q);
+        q = jv[j];
+        if (j == 8)
+            *q++ = v < 0 ? '-' : '+';
+        q = itoa_u((uint32_t)(v < 0 ? -v : v), q);
+        if (j == 7)
+            *q++ = '%';
+        *q = 0;
+        list_add(jn[j], jv[j], LK_PICK, j == 7 ? A_JOB_STRETCH : A_JOB_STRUM);
+    }
 }
 /* the list of this screen: HOME and SONG on their own, the other buttons' pages together */
 static void list_build(void)

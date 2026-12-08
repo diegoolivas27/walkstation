@@ -41,7 +41,10 @@ int leads_quantise(leads_t *l, int r, int trk, uint32_t grid, uint32_t end);
  * note val ticks later (Shift Clock: kept inside the row, 0 .. end - 1), LJ_CRESC every velocity moved by val times
  * how far through the row the note is (Crescendo: nothing at the start, val at the end; kept 1..127). end: the row's
  * length in ticks. Returns the notes changed; the row stays in order (the same note twice: the later kept) */
-enum { LJ_VEL, LJ_GATE, LJ_XPOSE, LJ_SHIFT, LJ_CRESC, LJ_N };
+/* LJ_STRETCH (Time Stretch): every place and length val per cent of what it was (a note that would start past the row's
+ * end: gone); LJ_STRUM (Chord Separate): the notes of the track that start together spread val ticks apart, the lowest
+ * first (val < 0: the highest first), kept inside the row */
+enum { LJ_VEL, LJ_GATE, LJ_XPOSE, LJ_SHIFT, LJ_CRESC, LJ_STRETCH, LJ_STRUM, LJ_N };
 int leads_job(leads_t *l, int r, int trk, int job, int val, uint32_t end);
 /* the notes at indexes [from, from + n) removed (a part's: SLOTS' FREE); returns how many */
 int leads_erase_at(leads_t *l, uint32_t from, uint32_t n);   /* notes of row r (-1 every row), track trk (-1 both) */

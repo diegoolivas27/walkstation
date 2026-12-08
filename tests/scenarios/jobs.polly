@@ -463,3 +463,63 @@ expect list_sel 7
 expect list_has_VELOCITY_M1_SECTION_4 0
 tap HOME
 expect list_open 0
+# ---- stretch and strum (rows 7, 8). M1 in section 4: two notes, at 1410 (232 long) and 2251
+expect lead_count1_4 2
+expect lead8_pos 1410
+expect lead8_len 232
+# stretch to 50 %: half the place, half the length
+tap SEL
+spin SELECT 4
+tap SEL
+spin SELECT 7
+expect list_sel 7
+expect list_has_STRETCH_M1_SECTION_4 1
+wait 100
+shot jobs_more.png
+tap SEL
+wait 50
+expect msgtext_is_STRETCHED_M1_SECTION_4 1
+expect lead8_pos 705
+expect lead8_len 116
+expect lead_count1_4 2
+# 400 %: at 2820 and 4500, still inside the section (7680 long); again: both would start past its end, gone;
+# undo brings them back
+tap SEL
+spin SELECT 4
+tap SEL
+spin SELECT 7
+expect list_sel 7
+expect job_val5 1050
+spin ALGO 20
+expect job_val5 1400
+tap SEL
+wait 50
+expect lead_count1_4 2
+tap SEL
+spin SELECT 4
+tap SEL
+spin SELECT 7
+tap SEL
+wait 50
+expect lead_count1_4 0
+press HOME
+tap REC
+release HOME
+wait 50
+expect msgtext_is_UNDO_STRETCH 1
+expect lead_count1_4 2
+# ---- strum (tests/host/leads_test.c checks what it does): M2's two notes in section 4 do not start together, nothing
+tap EDIT
+turn ALGO 1
+expect lead_sel 2
+expect lead_count2_4 2
+tap SEL
+spin SELECT 4
+tap SEL
+spin SELECT 8
+expect list_sel 8
+expect list_has_STRUM_M2_SECTION_4 1
+tap SEL
+wait 50
+expect msgtext_is_M2_SECTION_4_NOTHING_TO_CHANGE 1
+expect lead_count2_4 2

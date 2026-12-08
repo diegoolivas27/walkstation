@@ -3276,8 +3276,9 @@ static uint32_t row_ticks(int r)
  * One undo step */
 static void act_job(int job)
 {
-    static const char *const DONE[LJ_N] = {"VELOCITY CHANGED", "GATE CHANGED", "TRANSPOSED", "SHIFTED", "CRESCENDO"};
-    static const char *const UNDO[LJ_N] = {"VELOCITY", "GATE", "TRANSPOSE", "SHIFT", "CRESCENDO"};
+    static const char *const DONE[LJ_N] = {"VELOCITY CHANGED", "GATE CHANGED", "TRANSPOSED", "SHIFTED", "CRESCENDO",
+                                           "STRETCHED", "STRUMMED"};
+    static const char *const UNDO[LJ_N] = {"VELOCITY", "GATE", "TRANSPOSE", "SHIFT", "CRESCENDO", "STRETCH", "STRUM"};
     const song_t *g = csong();
     int k = (app.lead ? app.lead - 1 : 0) % ARR_LEADS, r = lead_row(), n, before = leads.n, from;
     char a[24], *e;
@@ -3954,8 +3955,9 @@ static void action_run(int a)
     case A_ERASE_LEAD: act_erase_lead(0); break;
     case A_QUANT_LEAD_ROW: act_quant_lead(); break;
     case A_COPY_LEAD: act_copy_lead(); break;
-    case A_JOB_VEL: case A_JOB_GATE: case A_JOB_XPOSE: case A_JOB_SHIFT: case A_JOB_CRESC:
-        act_job(a - A_JOB_VEL);
+    case A_JOB_VEL: case A_JOB_GATE: case A_JOB_XPOSE: case A_JOB_SHIFT: case A_JOB_CRESC: case A_JOB_STRETCH:
+    case A_JOB_STRUM:
+        act_job(job_of(a));
         break;
     case A_PH_STYLE: case A_HUMAN: case A_SCALE: case A_TREAT: case A_PXPOSE: break;
     case A_PH_LOAD: act_phrase(); break;
@@ -4625,14 +4627,15 @@ static void list_change(int32_t e)
                     t = (t + d + ARR_LEADS) % ARR_LEADS;
                 while (t == me);
             job_to = (uint8_t)t;
-        } else if (lst.row[lst.sel].id >= A_JOB_VEL && lst.row[lst.sel].id <= A_JOB_CRESC) {   /* (Walkstation: a
-                                                 * job's amount: velocity and crescendo by 5, gate by 10 %, transpose
-                                                 * by a semitone, shift by 10 ticks) */
-            int j = lst.row[lst.sel].id - A_JOB_VEL;
-            static const int16_t LO[5] = {-60, 10, -24, -960, -60}, HI[5] = {60, 200, 24, 960, 60}, ST[5] = {5, 10, 1, 10, 5};
+        } else if (job_of(lst.row[lst.sel].id) >= 0) {   /* (Walkstation: a job's amount: velocity and crescendo by 5,
+                                                 * gate by 10 %, transpose by a semitone, shift by 10 ticks, stretch
+                                                 * by 25 %, strum by 5 ticks) */
+            int j = job_of(lst.row[lst.sel].id);
+            static const int16_t LO[LJ_N] = {-60, 10, -24, -960, -60, 25, -60}, HI[LJ_N] = {60, 200, 24, 960, 60, 400, 60},
+                                 ST[LJ_N] = {5, 10, 1, 10, 5, 25, 5};
             job_val[j] = (int16_t)clampi(job_val[j] + (int)e * ST[j], LO[j], HI[j]);
-            if (j != 1 && !job_val[j])           /* (nothing: passed over) */
-                job_val[j] = (int16_t)(d * ST[j]);
+            if (j != LJ_GATE && job_val[j] == (j == LJ_STRETCH ? 100 : 0))   /* (nothing: passed over) */
+                job_val[j] = (int16_t)(job_val[j] + d * ST[j]);
         } else if (lst.row[lst.sel].id == A_COPY_LEAD) {   /* COPY LD1 TO ROW n: from another row, a step a detent */
             int nr = csong()->nrows, lr = lead_row(), r = ui.pick_lrow;
             if (nr > 1)

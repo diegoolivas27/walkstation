@@ -291,9 +291,38 @@ int leads_job(leads_t *l, int r, int trk, int job, int val, uint32_t end)
                 continue;
             pos_set(e, (uint32_t)q);
             n++;
+        } else if (job == LJ_STRETCH) {
+            uint32_t p = lead_pos(e), len = lead_len(e), pc = (uint32_t)(val < 1 ? 1 : val);
+            uint32_t q = p * pc / 100u, to = len * pc / 100u;
+            to = to < 1u ? 1u : to > 0xFFFFu ? 0xFFFFu : to;
+            n += q != p || to != len;
+            pos_set(e, q);                       /* (past the end: dropped below) */
+            e->len[0] = (uint8_t)to;
+            e->len[1] = (uint8_t)(to >> 8);
         }
     }
-    if (!n || (job != LJ_XPOSE && job != LJ_SHIFT))
+    if (job == LJ_STRUM && val)
+        for (uint32_t i = a; i < b;) {           /* the notes of one place: [i, j); the track's among them, low to high */
+            uint32_t p = lead_pos(lead_at(l, i)), j = i, cnt = 0, k = 0, step = (uint32_t)(val < 0 ? -val : val);
+            while (j < b && lead_pos(lead_at(l, j)) == p)
+                j++;
+            for (uint32_t x = i; x < j; x++)
+                cnt += trk < 0 || lead_trk(lead_at(l, x)) == trk;
+            for (uint32_t x = i; x < j && cnt > 1; x++) {
+                lead_ev_t *e = lead_at(l, x);
+                uint32_t q;
+                if (trk >= 0 && lead_trk(e) != trk)
+                    continue;
+                q = p + (val < 0 ? cnt - 1u - k : k) * step;
+                if (end && q >= end)
+                    q = end - 1u;
+                n += q != p;
+                pos_set(e, q);
+                k++;
+            }
+            i = j;
+        }
+    if (!n || (job != LJ_XPOSE && job != LJ_SHIFT && job != LJ_STRETCH && job != LJ_STRUM))
         return n;
     for (uint32_t i = a + 1; i < b; i++) {       /* in order again (as leads_quantise) */
         lead_ev_t e = *lead_at(l, i);
@@ -308,6 +337,9 @@ int leads_job(leads_t *l, int r, int trk, int job, int val, uint32_t end)
     for (uint32_t i = a; i < l->n; i++) {
         if (i + 1 < b && lead_cmp(lead_at(l, i), lead_at(l, i + 1)) == 0)
             continue;
+        if (job == LJ_STRETCH && i < b && end && lead_pos(lead_at(l, i)) >= end &&
+            (trk < 0 || lead_trk(lead_at(l, i)) == trk))
+            continue;                            /* (stretched past the row's end) */
         if (w != i)
             *lead_at(l, w) = *lead_at(l, i);
         w++;
