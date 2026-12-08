@@ -173,7 +173,9 @@ int app_expect(const char *what, int *got_out)
     else if (!strcmp(what, "key_bank"))           /* the black keys' bank (OCT+ / OCT- where the keys pick) */
         got = ui.mute_bank;
     else if (!strncmp(what, "treat", 5))          /* treatK: melody track K's (1..8) improvising treatment */
-        got = csong()->lead[(atoi(what + 5) - 1) & 7].treat;
+        got = (int)LEAD_TREAT(&csong()->lead[(atoi(what + 5) - 1) & 7]);
+    else if (!strncmp(what, "pxpose", 6))         /* pxposeK: melody track K's playback transpose + 100 */
+        got = lead_xpose(&csong()->lead[(atoi(what + 6) - 1) & 7]) + 100;
     else if (!strcmp(what, "bpm_now"))            /* the tempo playing (a song's ramps in it) */
         got = arr_bpm_now;
     else if (!strncmp(what, "row_ramp", 8))       /* row_rampN: row N's tempo ramp in BPM */

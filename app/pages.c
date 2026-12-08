@@ -277,7 +277,7 @@ enum { LK_KNOB, LK_MORE, LK_NAME, LK_ACTION, LK_PICK, LK_SUB, LK_SLOT };
 enum { A_LOAD_PROG, A_CLEAR_LOOP, A_PLAY_FROM, A_INSERT_ROW, A_DELETE_ROW, A_CLEAR_SONG, A_COPY_SONG, A_ERASE_TRACK,
        A_CLEAR_PATTERN, A_BACK_TO_STYLE, A_ERASE_LEAD_ROW, A_ERASE_LEAD, A_QUANT_LEAD_ROW, A_COPY_LEAD, A_MATCH_BARS, A_SLOTS,
        A_CLEAR_CHORD, A_STEP, A_STYLE_TEMPO, A_FACTORY_RESET, A_NEW_SONG, A_USB_AUDIO, A_PC_AUDIO, A_BT_AUDIO,
-       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, A_JOB_SHIFT, A_JOB_CRESC, A_JOB_COPY, A_JOB_MIX, A_PH_STYLE, A_PH_LOAD, A_HUMAN, A_SCALE, A_TREAT, A_JOBS, NACTIONS };
+       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, A_JOB_SHIFT, A_JOB_CRESC, A_JOB_COPY, A_JOB_MIX, A_PH_STYLE, A_PH_LOAD, A_HUMAN, A_SCALE, A_TREAT, A_JOBS, A_PXPOSE, NACTIONS };
 static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PROGRESSION", "PLAY FROM SECTION",
                                                   "INSERT SECTION", "DELETE SECTION", "CLEAR SECTIONS", "COPY SONG TO",
                                                   "CLEAR C", "CLEAR", "BACK TO STYLE", "CLEAR M IN SECTION",
@@ -286,7 +286,7 @@ static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PRO
                                                   "FACTORY RESET", "NEW SONG", "USB AUDIO",
                                                   "COMPUTER AUDIO", "BT AUDIO", "AUDIO DEVICE", "BT MIDI", "DEVICE",
                                                   "LOOK AGAIN", "FORGET", "VELOCITY M", "GATE M", "TRANSPOSE M", "SHIFT M", "CRESCENDO M",
-                                                  "COPY M TO TRACK", "MIX M INTO TRACK", "PHRASE STYLE", "PHRASE", "HUMANIZE", "KEYS SCALE", "IMPROVISE M", "JOBS"};
+                                                  "COPY M TO TRACK", "MIX M INTO TRACK", "PHRASE STYLE", "PHRASE", "HUMANIZE", "KEYS SCALE", "IMPROVISE M", "JOBS", "PLAY TRANSPOSE"};
 static const char *const TREAT_NAME[LEAD_TREATS] = {"off", "Chord", "Arpeggio", "Line", "Improv"};
 /* Walkstation: scale lock: the keys playing a pitched instrument or a melody give the scale's notes only (a key off
  * the scale: the scale's note below it, else above). The scale's root: the song's TRANSPOSE (C as written). The
@@ -4639,7 +4639,7 @@ static void page_footer(char *t)
         cat_s(t, k == LK_NAME ? "ALGO letter|SEL next|HOME back"
                : k == LK_ACTION && lst.row[lst.sel].id == A_BT_DEV ? "SELECT move|SEL play|HOME back"
                : k == LK_ACTION ? "SELECT move|SEL do it|HOME back"
-               : k == LK_PICK && (lst.row[lst.sel].id == A_STEP || lst.row[lst.sel].id == A_PH_STYLE || lst.row[lst.sel].id == A_HUMAN || lst.row[lst.sel].id == A_SCALE || lst.row[lst.sel].id == A_TREAT || lst.row[lst.sel].id == A_USB_AUDIO ||
+               : k == LK_PICK && (lst.row[lst.sel].id == A_STEP || lst.row[lst.sel].id == A_PH_STYLE || lst.row[lst.sel].id == A_HUMAN || lst.row[lst.sel].id == A_SCALE || lst.row[lst.sel].id == A_TREAT || lst.row[lst.sel].id == A_PXPOSE || lst.row[lst.sel].id == A_USB_AUDIO ||
                                   lst.row[lst.sel].id == A_PC_AUDIO || lst.row[lst.sel].id == A_BT_AUDIO ||
                                   lst.row[lst.sel].id == A_BT_MIDI)
                  ? "SELECT move|ALGO set|HOME back"
@@ -5274,10 +5274,18 @@ static void list_build(void)
                 static char jr[12];
                 cat_s(cat_s(jr, "JOBS "), TRACK_NAME[sel_trk()]);
                 list_add(jr, 0, LK_SUB, A_JOBS);
+                {   /* PLAY TRANSPOSE M1 (ALGORITHM: -12 .. +12): a play effect, arr.h lead_xpose */
+                    static char xn[20], xv[4];
+                    int x = lead_xpose(sel_lead());
+                    cat_s(cat_s(xn, "PLAY TRANSPOSE "), TRACK_NAME[sel_trk()]);
+                    xv[0] = x < 0 ? '-' : '+';
+                    itoa_u((uint32_t)(x < 0 ? -x : x), xv + 1);
+                    list_add(xn, x ? xv : "0", LK_PICK, A_PXPOSE);
+                }
                 {   /* Walkstation: IMPROVISE M1 (ALGORITHM: off, Chord, Arpeggio, Line, Improv): arr.h LEAD_TREAT_* */
                     static char tn[16];
                     cat_s(cat_s(tn, "IMPROVISE "), TRACK_NAME[sel_trk()]);
-                    list_add(tn, TREAT_NAME[sel_lead()->treat % LEAD_TREATS], LK_PICK, A_TREAT);
+                    list_add(tn, TREAT_NAME[LEAD_TREAT(sel_lead()) % LEAD_TREATS], LK_PICK, A_TREAT);
                 }
             }
         } else {

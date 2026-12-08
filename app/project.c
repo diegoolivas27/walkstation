@@ -341,8 +341,8 @@ int project_songs_load(songs_t *s)
             t->bright &= 127u;
             t->reso &= 127u;
             t->vel = (uint8_t)(t->vel & 127u ? t->vel & 127u : 100u);
-            if (t->treat >= LEAD_TREATS)         /* (Walkstation: its treatment) */
-                t->treat = 0;
+            if (LEAD_TREAT(t) >= LEAD_TREATS || ((int8_t)t->treat >> 3) < -12 || ((int8_t)t->treat >> 3) > 12)
+                t->treat = 0;                    /* (Walkstation: its treatment and its playback transpose) */
         }
     }
     return 0;

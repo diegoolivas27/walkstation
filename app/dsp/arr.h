@@ -132,6 +132,15 @@ typedef struct {
  * eighths; LINE: a walk along the chord's scale in quarters; IMPROV: a wandering line in eighths and quarters with
  * rests, by chance. The track's VELOCITY is theirs */
 enum { LEAD_TREAT_OFF, LEAD_TREAT_CHORD, LEAD_TREAT_ARP, LEAD_TREAT_LINE, LEAD_TREAT_IMPROV, LEAD_TREATS };
+/* the treat byte holds two things: bits 0-2 the treatment (LEAD_TREAT), bits 3-7 the track's playback transpose
+ * (LEAD_XPOSE, a play effect after the QY100's: -12 .. +12 semitones, its notes and its improvising played that much
+ * higher, nothing rewritten; the keys play as they are) */
+#define LEAD_TREAT(t) ((t)->treat & 7u)
+static inline int lead_xpose(const lead_trk_t *t)
+{
+    int x = (int8_t)t->treat >> 3;
+    return x < -12 || x > 12 ? 0 : x;
+}
 /* a lead part as stored in a shared slot (plat.h OBJ_PAT0..): the header, then n notes (saved: 12 + 9 n bytes). The
  * slots hold user patterns too: a pattern is a bare pattern_t (no header: as patterns were stored before), a lead part
  * starts with LEAD_MAGIC (bytes A5 A5 44 4C: never a pattern's name, which is text) */

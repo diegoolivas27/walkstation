@@ -1,0 +1,56 @@
+# WALKSTATION, a melody track's playback transpose (a play effect after the QY100's): its notes and its improvising
+# played -12 .. +12 semitones higher, nothing rewritten. SEL's list on a melody track, PLAY TRANSPOSE M1 (ALGORITHM).
+# M1 plays channel 7; with IMPROVISE Chord it strikes the chord's lowest four tones (the last heard: the highest).
+wait 300
+spin K2 15
+poke_row 1
+tap EDIT
+turn ALGO 4
+expect lead_sel 1
+tap SEL
+spin SELECT 20
+spin SELECT -1
+spin ALGO 1
+expect treat1 1
+expect pxpose1 100
+tap HOME
+tap HOME
+tap HOME
+expect page 1
+hitreset
+tap PLAY
+wait 5200
+expect heard_ch7 72
+tap PLAY
+wait 200
+# an octave up; the treatment stays
+tap EDIT
+tap SEL
+spin SELECT 20
+spin SELECT -2
+expect list_has_PLAY_TRANSPOSE_M1 1
+spin ALGO 30
+expect pxpose1 112
+expect treat1 1
+wait 100
+shot play_transpose.png
+tap HOME
+tap HOME
+tap HOME
+hitreset
+tap PLAY
+wait 5200
+expect heard_ch7 84
+tap PLAY
+wait 200
+# down past none to -12 at most; the treatment turned: the transpose stays
+tap EDIT
+tap SEL
+spin SELECT 20
+spin SELECT -2
+spin ALGO -30
+expect pxpose1 88
+spin SELECT 1
+spin ALGO 1
+expect treat1 2
+expect pxpose1 88

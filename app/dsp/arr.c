@@ -1427,7 +1427,8 @@ static void improvise(uint32_t rt, int play)
         return;
     im_chord = now;
     for (int t = 0; t < ARR_LEADS; t++) {
-        int treat = ld->trk[t].treat, n, vel = ld->trk[t].vel & 127, chan = ld->trk[t].chan & 15, at, len = 0;
+        int treat = (int)LEAD_TREAT(&ld->trk[t]), n, vel = ld->trk[t].vel & 127, chan = ld->trk[t].chan & 15, at, len = 0;
+        int xp = lead_xpose(&ld->trk[t]);
         if (!treat || treat >= LEAD_TREATS || !play || tk[ARR_LD1 + t].mute)
             continue;
         vel = vel ? vel : 100;
@@ -1438,7 +1439,9 @@ static void improvise(uint32_t rt, int play)
             if (!changed && rt % (bar / 2u ? bar / 2u : 960u))
                 continue;
             for (int i = 0; i < n && i < 4; i++)   /* its lowest four tones, held to the next */
-                sw_start(rt, ARR_LD1 + t, lad[i], lad[i], vel - 6 * i > 1 ? vel - 6 * i : 1, chan, (int)(bar / 2u) - 40);
+                if (lad[i] + xp >= 0 && lad[i] + xp <= 127)
+                    sw_start(rt, ARR_LD1 + t, lad[i] + xp, lad[i] + xp, vel - 6 * i > 1 ? vel - 6 * i : 1, chan,
+                             (int)(bar / 2u) - 40);
             continue;
         }
         if (im[t].skip) {
@@ -1476,7 +1479,8 @@ static void improvise(uint32_t rt, int play)
         }
         im[t].at = (int8_t)at;
         vel = vel < 1 ? 1 : vel > 127 ? 127 : vel;
-        sw_start(rt, ARR_LD1 + t, lad[at], lad[at], vel, chan, len);
+        if (lad[at] + xp >= 0 && lad[at] + xp <= 127)
+            sw_start(rt, ARR_LD1 + t, lad[at] + xp, lad[at] + xp, vel, chan, len);
     }
 }
 static void lead_tick(int play)
@@ -1496,7 +1500,7 @@ static void lead_tick(int play)
         t = lead_trk(e);
         if (!play || tk[ARR_LD1 + t].mute)
             continue;
-        out = e->note + lead_shift(chord.root, lead_root(e));
+        out = e->note + lead_shift(chord.root, lead_root(e)) + lead_xpose(&ld->trk[t]);   /* (its playback transpose) */
         if (out >= 0 && out <= 127)
             sw_start(lead_pos(e), ARR_LD1 + t, e->note, out, e->vel, ld->trk[t].chan & 15, (int)lead_len(e));
     }
