@@ -64,7 +64,7 @@ int main(int argc, char **argv)
         bad += !arr_styles_there();
         res_n = 0;                                  /* absent */
         bad += arr_styles_there() || arr_factory_pattern(ARR_FACTORY0, &p) != -1;
-        res_n = keep - 2;                           /* cut short (past its pad byte) */
+        res_n = keep - 4;                           /* cut short (past its pad bytes: up to 3; Walkstation) */
         bad += arr_styles_there() != 0;
         res_n = keep;
         res[20] ^= 1;                               /* another build's: its styles' count */

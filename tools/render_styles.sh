@@ -26,7 +26,7 @@ for nn in "$@"; do
         *bossa*|*swing*) tmpls="0 4 7 3 12" ;;    # + ii-V-I, Jazz
         *latin*) tmpls="0 7 0" ;;                 # Pop, Minor, Pop (its bars are short)
         *reggae*|*house*|*disco*|*country*) tmpls="0 7" ;;   # Pop, Minor
-        *ambient*) tmpls="0 8" ;;                 # Pop, Canon
+        *ambient*|*kankyo*) tmpls="0 8" ;;                 # Pop, Canon
         *gospel*) tmpls="0 14" ;;                 # Pop, Gospel
         *waltz*) tmpls="15 15 15" ;;              # Waltz, three times (its bars are short)
         *hiphop*) tmpls="7 13" ;;                 # Minor, Vamp
@@ -39,15 +39,16 @@ for nn in "$@"; do
         echo "tap ENV"
         echo "tap ENV"
         k=0
+        k=1                                       # (Walkstation: a new song starts on style 1)
         while [ $k -lt "$n" ]; do echo "spin K4 1"; k=$((k + 1)); done
         echo "wait 50"
-        echo "expect song1_style1 $((24 + 6 * (n - 1) + 1))"
+        echo "expect song1_style1 $((32 + 6 * (n - 1) + 1))"
         echo "expect tempo $tempo"
         echo "wav $nn.wav"
         for t in $tmpls; do
-            echo "press SEL"
+            echo "press HOME"
             echo "tapkey w$t"
-            echo "release SEL"
+            echo "release HOME"
             echo "wait 10"
             echo "tap PLAY"
             # bar lines from PLAY: the Intro's, then Main A 2 bars, Main B 2, Fill BA, Main A, Fill AB, Main B, the
@@ -55,16 +56,16 @@ for nn in "$@"; do
             a=$intro
             echo "wait $((bar * a + bar * 3 / 2 - 94))"
             echo "expect sect 2"                                        # Main A after the Intro
-            echo "press SEL"; echo "tapkey b2"; echo "release SEL"      # Main B at bar a + 2
+            echo "press HOME"; echo "tapkey b2"; echo "release HOME"      # Main B at bar a + 2
             echo "wait $((bar * 2 - 94))"
             echo "expect sect 3"
-            echo "press SEL"; echo "tapkey b3"; echo "release SEL"      # the fill from B: Fill BA at a + 4
+            echo "press HOME"; echo "tapkey b3"; echo "release HOME"      # the fill from B: Fill BA at a + 4
             echo "wait $((bar * 2 - 94))"
             echo "expect sect 2"                                        # back to Main A
-            echo "press SEL"; echo "tapkey b3"; echo "release SEL"      # from Main A (a + 5): Fill AB at a + 6
+            echo "press HOME"; echo "tapkey b3"; echo "release HOME"      # from Main A (a + 5): Fill AB at a + 6
             echo "wait $((bar * 2 - 94))"
             echo "expect sect 3"                                        # on to Main B
-            echo "press SEL"; echo "tapkey b4"; echo "release SEL"      # the Ending at a + 8
+            echo "press HOME"; echo "tapkey b4"; echo "release HOME"      # the Ending at a + 8
             echo "wait $((bar * ending + bar - 94))"
             echo "expect playing 0"
         done

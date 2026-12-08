@@ -1,0 +1,189 @@
+# Kankyo: Walkstation's first style of its own, an environmental-music piece at ~80 in the manner of the Japanese
+# New Age records of the 1980s, written over C M7 on the major pentatonic (C D E G A): the 9th and 13th in short notes only,
+# the long ones on chord tones (tests/host/style_chords_test.c).
+# No drum kit anywhere: wood blocks, a triangle and a shaker only.
+# Main A (4 bars): a marimba ostinato in eighths, two interlocking bars and their answer; an electric piano's open
+# major 7th chords on bars 1 and 3; a warm pad under it; a fretless bass on the root with the 5th as a pickup.
+# Main B (4 bars): the marimba an octave figure higher, a kalimba's slow melody over it, a soft shaker and two wood
+# blocks, the bass walking root, 5th, 9th.
+# Intro (2 bars): the marimba alone, the pad swelling in under it.
+# Fill AB (1 bar): the marimba climbs the scale, a triangle; Fill BA (1 bar): the kalimba falls back to the root.
+# Ending (2 bars): the last chord held, the marimba's three last notes.
+style Kankyo
+tempo 80
+
+track d1 type=bypass chan=10 vol=100 rev=100
+track d2 type=bypass chan=10 vol=100 rev=100   # shares channel 10 with d1: the same mixer
+track pc type=bypass chan=10 vol=100 rev=100
+track ba type=bass program=35 chan=2 lo=C1 hi=E3 hikey=F# vol=118 rev=40
+track c1 type=chord1 program=12 chan=3 lo=C4 hi=C6 hikey=F# vol=112 pan=48 rev=96
+track c2 type=chord2 program=89 chan=4 lo=E3 hi=C5 vol=96 pan=64 rev=110 cho=40
+track c3 type=chord2 program=4 chan=5 lo=G3 hi=E5 vol=100 pan=80 rev=90 cho=56
+track c4 type=chord1 program=108 chan=6 lo=C5 hi=C7 hikey=F# vol=104 pan=36 rev=110
+
+[intro]
+bars 2
+beats 4
+track d2
+2.4.0 otri 440 30
+track c1
+# the ostinato alone
+grid 1.1 e C5 8..7..6.|8..7..6. len=200
+grid 1.1 e G4 .6..6..5|.6..6..5 len=200
+grid 1.1 e E4 ..5..5..|..5..5.. len=200
+track c2
+1.1.0  G3+C4+E4 1880 40
+2.1.0  G3+B3+E4 1880 62
+
+[main a]
+bars 4
+beats 4
+track d2
+1.1.0 otri 960 24
+3.1.0 otri 960 20
+track ba
+1.1.0  C2 1680 104
+1.4.240 G1 220 80
+2.1.0  C2 1880 98
+3.1.0  C2 1680 104
+3.4.240 G1 220 80
+4.1.0  C2 1400 98
+4.4.0  D2 440 84
+track c1
+# two interlocking lines in eighths: the top answers the bottom, and bar 4 turns it round
+grid 1.1 e C5 8..7..6.|8..7..6.|8..7..6.|7.6.7.8. len=200
+grid 1.1 e G4 .6..6..5|.6..6..5|.6..6..5|.5.6.6.. len=200
+grid 1.1 e E4 ..5..5..|..5..5..|..5..5..|.......5 len=200
+grid 2.4 e D5 .6|........|.6 len=200
+track c3
+# the electric piano: open major 7th chords, bars 1 and 3, a higher one answering in bar 4
+1.1.0  G3+B3+E4 1400 74
+2.3.0  B3+E4 880 56
+3.1.0  G3+C4+E4 1400 70
+4.3.0  B3+E4+G4 880 60
+track c2
+1.1.0  E3+G3+C4 1880 66
+2.1.0  E3+G3+C4 1880 60
+3.1.0  E3+G3+B3 1880 66
+4.1.0  E3+G3+C4 1880 60
+
+[main b]
+bars 4
+beats 4
+track pc
+grid 1.1 s shaker 2.1.2.1.2.1.2.1.|2.1.2.1.2.1.2.1.|2.1.2.1.2.1.2.1.|2.1.2.1.2.1.2.1. len=100
+track d1
+# two wood blocks, far apart
+grid 1.1 e hblock ...3....|......3.|...3....|....3.2. len=120
+grid 1.1 e lblock ......2.|..2.....|......2.|.2...... len=120
+track d2
+1.1.0 otri 960 30
+3.1.0 otri 960 26
+track ba
+1.1.0  C2 1400 108
+1.4.0  G1 440 88
+2.1.0  C2 920 100
+2.3.0  D2 920 90
+3.1.0  C2 1400 108
+3.4.0  G1 440 88
+4.1.0  A1 920 96
+4.3.0  G1 920 92
+track c1
+# the ostinato a figure higher, the low line kept
+grid 1.1 e E5 8..7..6.|8..7..6.|8..7..6.|7.6.7.8. len=200
+grid 1.1 e C5 .6..6..5|.6..6..5|.6..6..5|.5.6.6.. len=200
+grid 1.1 e G4 ..5..5..|..5..5..|..5..5..|.......5 len=200
+track c4
+# the kalimba: a slow melody, pentatonic pickups (short) into long chord tones
+1.1.240 G5 220 78
+1.2.0   A5 220 82
+1.2.240 G5 220 70
+1.3.0   E5 1100 76
+2.3.240 D5 220 66
+2.4.0   E5 440 72
+3.1.240 G5 220 78
+3.2.0   A5 220 80
+3.2.240 C6 720 86
+3.4.0   A5 220 72
+3.4.240 G5 220 70
+4.1.0   G5 480 76
+4.2.0   E5 480 70
+4.3.0   D5 220 68
+4.3.240 C5 680 66
+track c3
+1.1.0  G3+B3+E4 1400 80
+2.3.0  B3+E4 880 62
+3.1.0  G3+C4+E4 1400 76
+4.3.0  B3+E4+G4 880 66
+track c2
+1.1.0  E3+G3+C4 1880 78
+2.1.0  E3+G3+B3 1880 72
+3.1.0  E3+G3+C4 1880 78
+4.1.0  E3+G3+B3 1880 72
+
+[fill ab]
+bars 1
+beats 4
+track d2
+1.3.0 mtri 480 34
+1.4.240 otri 220 40
+track ba
+1.1.0  C2 1400 104
+1.4.0  G1 440 90
+track c1
+# up the scale in eighths
+1.1.0   C4 220 70
+1.1.240 D4 220 66
+1.2.0   E4 220 72
+1.2.240 G4 220 70
+1.3.0   A4 220 76
+1.3.240 C5 220 76
+1.4.0   D5 220 82
+1.4.240 E5 220 86
+track c3
+1.1.0  G3+B3+E4 1400 72
+track c2
+1.1.0  E3+G3+C4 1880 70
+
+[fill ba]
+bars 1
+beats 4
+track d2
+1.1.0 otri 960 30
+track ba
+1.1.0  C2 1880 100
+track c1
+grid 1.1 e C5 8..7.... len=200
+grid 1.1 e G4 .6..6... len=200
+track c4
+# the kalimba falls back to the root
+1.1.0   C6 240 80
+1.1.240 A5 220 72
+1.2.0   G5 240 76
+1.2.240 E5 240 68
+1.3.0   D5 220 70
+1.3.240 C5 1160 66
+track c3
+1.3.0  G3+C4+E4 920 62
+track c2
+1.1.0  E3+G3+C4 1880 66
+
+[ending]
+bars 2
+beats 4
+track d2
+1.1.0 otri 1880 34
+track ba
+1.1.0  C2 1880 100
+2.1.0  C2 1880 84
+track c1
+# three last notes
+1.1.0   G4 440 70
+1.2.0   C5 440 66
+1.3.0   E5 2800 60
+track c4
+2.1.0   C6 1880 50
+track c3
+1.1.0  G3+C4+E4 3800 68
+track c2
+1.1.0  E3+G3+C4 3800 70
