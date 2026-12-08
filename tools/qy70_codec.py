@@ -636,9 +636,13 @@ QB_CAPACITY = 59 * (QB_SECTOR - 8)   # (Walkstation: 59, Polly 63: qybank.h regi
 QB_MAGIC, QB_VERSION, QB_DIR_HEAD, QB_DIR_ENTRY, QB_MAXSTYLES = b"PQB1", 1, 32, 24, 128
 
 
-def device_image(blob):
+def device_image(blob, skip=()):
     """the bank as the FM-1 stores it: (image, info). image: the directory sector (4096 bytes) then the logical
-    data (the priors, then each style's record: header, stream); qy70_install.py writes it, the simulator loads it"""
+    data (the priors, then each style's record: header, stream); qy70_install.py writes it, the simulator loads it.
+    Walkstation: skip, the styles to leave out whatever the room (their numbers from 1, or their names, any case);
+    info's "table": each style in the ROM's order as (number, name, bytes, "in" | "skipped" | "no room")"""
+    skip = {str(x).strip().lower() for x in skip}
+    table = []
     assert blob[:4] == MAGIC
     ns, np_ = struct.unpack_from("<HH", blob, 4)
     if ns > QB_MAXSTYLES:
@@ -646,13 +650,20 @@ def device_image(blob):
     priors = blob[8:8 + np_]
     data = bytearray(priors)
     ents, p, left = [], 8 + np_, 0
-    for _ in range(ns):
+    for k in range(ns):
         hl, dl = struct.unpack_from("<HH", blob, p)
         h, st = blob[p + 4:p + 4 + hl], blob[p + 4 + hl:p + 4 + hl + dl]
         p += 4 + hl + dl
-        if len(data) + hl + dl > QB_CAPACITY:    # (Walkstation: a smaller bank: the styles that fit, in the ROM's order)
+        name = h[:8].decode("latin-1").strip()
+        if str(k + 1) in skip or name.lower() in skip:
+            table.append((k + 1, name, hl + dl, "skipped"))
             left += 1
             continue
+        if len(data) + hl + dl > QB_CAPACITY:    # (Walkstation: a smaller bank: the styles that fit, in the ROM's order)
+            table.append((k + 1, name, hl + dl, "no room"))
+            left += 1
+            continue
+        table.append((k + 1, name, hl + dl, "in"))
         ents.append(h[:8] + struct.pack("<IHHIHBB", len(data), hl, dl, zlib.crc32(h + st), struct.unpack_from("<H", h, 8)[0],
                                         h[10], 0))
         data += h + st
@@ -666,7 +677,7 @@ def device_image(blob):
     d += struct.pack("<I", zlib.crc32(d))
     assert len(d) <= QB_GUARD
     sector = bytes(d) + b"\xFF" * (QB_SECTOR - len(d))
-    return sector + bytes(data), dict(styles=ns, bytes=len(data), capacity=QB_CAPACITY, left_out=left)
+    return sector + bytes(data), dict(styles=ns, bytes=len(data), capacity=QB_CAPACITY, left_out=left, table=table)
 
 
 def main(argv=None):

@@ -106,8 +106,9 @@ clock while it records, as a controller's notes are recorded.
 ## What differs from Polly underneath
 
 - The app area is 16 KB bigger. The room came from the optional QY70 style bank, which now holds 59 sectors, not 63:
-  `tools/qy70_install.py` keeps each style in turn that still fits (117 of the 128: 1 to 116 and SlowWalz) and says how
-  many it left out.
+  `tools/qy70_install.py` keeps each style in turn that still fits (117 of the 128: 1 to 116 and SlowWalz) and names the
+  ones it left out. `--list` shows every style with its size and whether it goes in; `--skip "Polka,March"` (names or
+  numbers) leaves styles out first, so that later ones fit.
 - The package identity is FM-1_52 (to be checked against The Firmware Hub's list before a release).
 
 ## Not built

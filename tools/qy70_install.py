@@ -5,6 +5,12 @@
     python3 tools/qy70_install.py qy70main.bin [--yes] [--port NAME]
     python3 tools/qy70_install.py qy70main.bin --image-out FILE    # the bank image only (the simulator's `bank FILE`)
     python3 tools/qy70_install.py --image FILE [--yes]               # an image made before
+    python3 tools/qy70_install.py qy70main.bin --list                # Walkstation: each style, its size, in or out
+    python3 tools/qy70_install.py qy70main.bin --skip "Polka,March"  # ... these left out, for others to fit
+
+Walkstation's bank is smaller than Polly's (59 sectors, not 63), so not all 128 styles fit: each style in the ROM's
+order goes in while there is room. --skip (names or numbers, commas between) leaves styles out first, which makes room
+for later ones; --list shows what goes in and what does not, with or without --skip, and sends nothing.
 
 The bank is built here (tools/qy70_codec.py: the styles' phrases, range-coded, with their bends and controllers;
 about 235 KB) and written to the FM-1 over USB-MIDI, the way an update is: the FM-1 asks for the image piece by
@@ -49,7 +55,7 @@ def request(n, crc):
     return b"\xF0" + I.pack7(msg) + b"\xF7"
 
 
-def build_image(rom_path):
+def build_image(rom_path, skip=()):
     import qy70_codec as c
     import qy70_import as q
     try:
@@ -60,7 +66,11 @@ def build_image(rom_path):
     except q.RomError as e:
         raise I.InstallError("badpkg", f"{rom_path}: {e}")
     blob, per, stats = c.build(rom)
-    img, info = c.device_image(blob)
+    img, info = c.device_image(blob, skip)
+    known = {str(n) for n, _, _, _ in info["table"]} | {name.lower() for _, name, _, _ in info["table"]}
+    bad = [x for x in skip if str(x).strip().lower() not in known]
+    if bad:
+        raise I.InstallError("badpkg", "--skip: no style called " + ", ".join(bad) + " (--list shows their names)")
     return img, info
 
 
@@ -133,18 +143,30 @@ def main(argv=None, backend=None, out=sys.stdout, ask=I.ask_tty):
     ap.add_argument("--image-out", help="write the bank image to this file; nothing is sent")
     ap.add_argument("--port", metavar="NAME", help="MIDI port to use (part of its name)")
     ap.add_argument("--yes", action="store_true", help="do not ask for confirmation")
+    ap.add_argument("--skip", metavar="LIST", default="", help="styles to leave out: names or numbers, commas between")
+    ap.add_argument("--list", action="store_true", help="each style, its size and whether it goes in; sends nothing")
     a = ap.parse_args(argv)
     if bool(a.rom) == bool(a.image):
         ap.error("give a ROM or --image")
+    if (a.skip or a.list) and not a.rom:
+        ap.error("--skip and --list need a ROM")
+    skip = [x.strip() for x in a.skip.split(",") if x.strip()]
     try:
         if a.image:
             with open(a.image, "rb") as f:
                 image = f.read()
         else:
-            image, info = build_image(a.rom)
+            image, info = build_image(a.rom, skip)
+            if a.list:
+                for n, name, size, what in info["table"]:
+                    print(f"{n:3d}  {name:8s} {size:6d}  {'' if what == 'in' else what}", file=out)
             print(f"bank: {info['styles']} styles, {info['bytes']} of {info['capacity']} bytes", file=out)
-            if info.get("left_out"):
-                print(f"bank: {info['left_out']} styles left out (Walkstation's bank is smaller than Polly's)", file=out)
+            for what, why in (("skipped", "skipped"), ("no room", "no room for")):
+                names = [name for _, name, _, w in info["table"] if w == what]
+                if names:
+                    print(f"bank: {why} {len(names)}: {', '.join(names)}", file=out)
+            if a.list:
+                return 0
         if a.image_out:
             with open(a.image_out, "wb") as f:
                 f.write(image)
