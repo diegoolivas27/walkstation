@@ -3091,16 +3091,17 @@ static void act_quant_lead(void)
  * in place of the selected instrument's notes in the groove playing, asked first when it has some. Its bars repeat to
  * fill the groove's (a longer phrase: its first bars); the instrument takes the phrase's chord type and limits, and
  * its sound when it is not a drum's; its channel, level and effects stay. One undo step */
-static void do_phrase(void)
+static void do_undo(int redo);
+/* the phrase heard before it is kept: turning ALGORITHM on PHRASE TO C1 puts each phrase into the instrument at once
+ * (the band playing: heard in place); SEL keeps it, anything else (HOME, another row, the list closed) takes it out
+ * again. ph_live: one is in, as undo step ph_step (taken out by undoing it, the redo dropped) */
+static uint8_t ph_live;
+static uint16_t ph_step;
+static int phrase_put(void)                      /* 1 put (a step), 0 nothing, -1 the groove full */
 {
     int s = ui.tgt.slot, t = ui.tgt.trk & 7, st = ph_part % ARR_TRACKS, done = 0, full = 0;
-    char b[24];
-    if (eslot() != s) {
-        say_no("NOT LOADED", "GROOVE CHANGED");
-        return;
-    }
     if (!ph_ok(ph_sty, ph_part))                 /* (phr: the phrase's section again) */
-        return;
+        return 0;
     edits_flush();
     undo_commit();                               /* (what came before: a step of its own) */
     undo_hint("PHRASE");
@@ -3138,18 +3139,76 @@ static void do_phrase(void)
     app.gen++;
     mark_dirty();
     undo_commit();                               /* one step */
-    if (full) {
+    return full ? -1 : done;
+}
+static void phrase_said(void)
+{
+    char b[24];
+    cat_s(cat_s(cat_s(cat_s(b, arr_style_name(ph_sty)), " "), TRACK_NAME[ph_part % ARR_TRACKS]), " > ");
+    cat_s(b + slen(b), TRACK_NAME[ui.tgt.trk & 7]);
+    say("PHRASE", b);
+}
+static void phrase_out(void)                     /* the phrase heard taken out again */
+{
+    if (!ph_live)
+        return;
+    ph_live = 0;
+    if (uj.cur != ph_step || uj_undo_at(&uj) < 0)    /* (something done since: it stays, a step as any) */
+        return;
+    do_undo(0);
+    uj.n = uj.cur;                               /* (not to be redone) */
+    ui.msg_until = 0;                            /* (unsaid: UNDO PHRASE) */
+}
+static void phrase_hear(void)                    /* the phrase picked put in, to be heard */
+{
+    int rc;
+    uint16_t was;
+    phrase_out();
+    ui.tgt.slot = (uint8_t)pslot();
+    ui.tgt.trk = proj.trk;
+    if (eslot() != ui.tgt.slot)
+        return;
+    was = (uint16_t)uj.cur;
+    rc = phrase_put();
+    if (rc < 0) {
+        ph_step = (uint16_t)uj.cur;
+        ph_live = uj.cur > was;
+        phrase_out();
         say_no("GROOVE FULL", "600 NOTES");
         return;
     }
-    cat_s(cat_s(cat_s(cat_s(b, arr_style_name(ph_sty)), " "), TRACK_NAME[st]), " > ");
-    cat_s(b + slen(b), TRACK_NAME[t]);
-    say("PHRASE", b);
+    if (uj.cur > was) {
+        ph_live = 1;
+        ph_step = (uint16_t)uj.cur;
+    }
+}
+static void phrase_tick(void)                    /* off PHRASE TO C1's row with one in: out */
+{
+    if (ph_live && !(lst.open && lst.sel < lst.n && lst.row[lst.sel].id == A_PH_LOAD))
+        phrase_out();
+}
+static void do_phrase(void)
+{
+    int rc;
+    if (eslot() != ui.tgt.slot) {
+        say_no("NOT LOADED", "GROOVE CHANGED");
+        return;
+    }
+    rc = phrase_put();
+    if (rc < 0)
+        say_no("GROOVE FULL", "600 NOTES");
+    else if (rc)
+        phrase_said();
 }
 static void act_phrase(void)
 {
     char q[16];
     int t = ui.tgt.trk & 7;
+    if (ph_live) {                               /* the one heard: kept */
+        ph_live = 0;
+        phrase_said();
+        return;
+    }
     if (!ph_ok(ph_sty, ph_part)) {
         say_no("PHRASE", "NONE FITS");
         return;
@@ -4447,8 +4506,10 @@ static void list_change(int32_t e)
                 ph_part = 0;
             }
         } else if (lst.row[lst.sel].id == A_PH_LOAD) {   /* (the style's next phrase that fits, a step a detent) */
+            phrase_out();
             for (int32_t i = e < 0 ? -e : e; i > 0; i--)
                 ph_turn(d);
+            phrase_hear();
         } else if (lst.row[lst.sel].id == A_STEP)     /* STEP: beat, half, bar (the keys' step writing) */
             app.cstep = (uint8_t)clampi(app.cstep + d, 0, 2);
         else if (lst.row[lst.sel].id == A_USB_AUDIO) {   /* USB AUDIO: follows knob, full (main_fm1.c render_block) */
@@ -6179,6 +6240,7 @@ void ui_frame(void)
     }
     click_poll();
     keep_poll();                                 /* (before the autosave: hidden chords are never in a loop) */
+    phrase_tick();
     undo_tick();
     autosave();
     flash_watch();                               /* (what changed this frame: lit where it landed) */

@@ -21,31 +21,64 @@ spin SELECT 1
 expect list_sel 7
 wait 100
 shot phrase_list.png
-# the first phrase of Bossa that fits a pitched instrument; the next one
+# the first phrase of Bossa that fits a pitched instrument (not in yet: nothing turned)
 expect ph_part 3
+expect trk5_count 21
+# turned: the next one (the intro's C1), in at once to be heard: Bossa's nylon guitar (GM 25)
 spin ALGO 1
-# (the intro's C1)
 expect ph_part 4
-tap SEL
-expect asking 1
-wait 100
-shot phrase_ask.png
+expect trk5_count 36
+expect trk5_program 25
+# another row: out again, C1 as it was
+spin SELECT -1
+wait 50
+expect trk5_count 21
+expect trk5_type 2
+expect trk5_program 1
+expect asking 0
+# back on the row, turned on and back: heard again; SEL keeps it (not asked: it was heard)
+spin SELECT 1
+spin ALGO 1
+spin ALGO -1
+expect ph_part 4
+expect trk5_count 36
 tap SEL
 wait 50
 expect asking 0
+expect msgtext_is_PHRASE_BOSSA_C1_>_C1 1
+expect list_open 0
 expect trk5_count 36
 expect trk5_type 2
-# (Bossa's nylon guitar, GM 25)
 expect trk5_program 25
 # the bass untouched
 expect trk4_count 10
 wait 100
 shot phrase_done.png
-# undo: C1 as it was
+# undo: C1 as it was, one step
 press HOME
 tap REC
 release HOME
 wait 50
 expect msgtext_is_UNDO_PHRASE 1
 expect trk5_count 21
-expect trk5_type 2
+expect trk5_program 1
+# not turned: SEL asks first (HOME: no)
+tap SEL
+spin SELECT 20
+spin SELECT -4
+expect list_sel 7
+tap SEL
+expect asking 1
+tap HOME
+expect asking 0
+expect trk5_count 21
+# (the list still open on the row) one heard, then HOME: out again
+expect list_open 1
+expect list_sel 7
+spin ALGO 1
+expect trk5_count 3
+tap HOME
+wait 50
+expect list_open 0
+expect trk5_count 21
+expect trk5_program 1
