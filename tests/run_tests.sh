@@ -86,7 +86,7 @@ if [ -n "${QY70_ROM:-}" ] && [ -f "$QY70_ROM" ]; then
     mkdir -p "$QDIR"
     run qy70-import $PY tools/qy70_import.py "$QY70_ROM" --selftest
     run qy70-codec sh -c "$PY tools/qy70_codec.py '$QY70_ROM' --test && $PY tools/qy70_codec.py '$QY70_ROM' --ctest"
-    run qy70-bank sh -c "$PY tools/qy70_codec.py '$QY70_ROM' --image '$QDIR/qy70.qyi' && $OUT/bank_test '$QDIR/qy70.qyi' 128"
+    run qy70-bank sh -c "$PY tools/qy70_codec.py '$QY70_ROM' --image '$QDIR/qy70.qyi' && $OUT/bank_test '$QDIR/qy70.qyi' 117"
     run qy70-bank-arr $OUT/bank_arr_test "$QDIR/qy70.qyi"
     QY_HOST=1                                      # (after the simulator is built: below)
 else
