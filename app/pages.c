@@ -724,6 +724,21 @@ static const char *batt_words(int b)                 /* the screen reader's (sp_
 }
 
 static const char *const BTN_LABEL[NB];
+static uint32_t row_done(const row_t *w);
+static uint32_t pat_done(void);
+/* Walkstation: the header's progress line (the ground-up design's): how far the section playing has gone (a song's
+ * section; else the groove's bars), in pixels of the screen's width; 0 stopped */
+static int head_progress(void)
+{
+    const song_t *g = csong();
+    uint32_t d;
+    if (!arr_playing)
+        return 0;
+    d = app.mode == ARR_SONG && arr_loop_now >= 0 && arr_row < g->nrows && arr_sect != SEC_INTRO && arr_sect != SEC_END
+            ? row_done(&g->row[arr_row]) : pat_done();
+    return ((int)(d * 240u / 1024u) / 8 + 1) * 8;    /* (8 pixels a step: the header is drawn again 30 times a section,
+                                                      * not 240: a mirrored screen's link stays free for the keys) */
+}
 static void draw_header(void)
 {
     char t[40];
@@ -737,6 +752,7 @@ static void draw_header(void)
                                        (uint32_t)(arr_playing && app.mode == ARR_SONG ? arr_bpm_now : csong()->tempo) << 16);
     h = hash(h, (uint32_t)proj.song | (uint32_t)slots << 24 | (uint32_t)nfree << 25 | (uint32_t)ts.on << 30);
     h = hash(h, (uint32_t)cnt | (uint32_t)(batt() + 1) << 8 | (uint32_t)app_lead() << 16);
+    h = hash(h, (uint32_t)head_progress());
     if (msg)
         h = hash(h, ui.msg_until ^ (uint32_t)ui.msg_no << 31);
     for (const char *c = ui.ask_q; ask && *c; c++)
@@ -828,6 +844,8 @@ static void draw_header(void)
         if (un && r - text_w(&FONT_XS, "unsaved") >= l + 6)   /* (where it clears the page's name) */
             cv_text(r - text_w(&FONT_XS, "unsaved"), 5, &FONT_XS, "unsaved", K_DIM);
     }
+    if (!ask && !msg && head_progress())             /* the progress line, along the header's foot */
+        cv_rect(0, HDR_H - 2, head_progress(), 2, K_TEAL);
     cv_blit(0, 0);
 }
 
@@ -1478,13 +1496,11 @@ static void draw_home(void)
     }
     if (alone) {                                     /* FREE: the chord, big, in a box across; the line under it */
         cv_round(8, 24, 224, HOME_FREE_H, 6, K_PANEL);
-        if (fresh)
-            text_c(120, cap_y(24, HOME_FREE_H, &FONT_B), &FONT_B, "Play three keys for a chord", K_DIM);
-        else {
+        if (!fresh) {                                /* (Walkstation: no printed hints: before a chord, the box empty; the
+                                                      * screen reader still says what to do) */
             chord_name(arr_chord_unpack(pl.chord), t);   /* (teal: the band plays it now) */
             text_c(120, cap_y(24, HOME_FREE_H, &FONT_L), &FONT_L, t, play ? K_TEAL : K_TEXT);
         }
-        segs(120 - segs_w(&FONT_S, line) / 2, 24 + HOME_FREE_H + 7, &FONT_S, line, K_DIM);
         cv_blit(0, MAIN_Y);
         return;
     }
@@ -1614,9 +1630,7 @@ static void draw_loop(void)
         cv_round(236, y0, 3, th, 1, K_PANEL);
         cv_round(236, by, 3, bh < 6 ? 6 : bh, 1, K_FAINT);
     }
-    if (!len)                                        /* an empty loop: what to do */
-        text_c(LG_X + LG_W / 2, y0 + rh + 18, &FONT_XS, ui.rec_chords ? "play a chord" : "REC, then play chords", K_DIM);
-    cv_blit(0, MAIN_Y);
+    cv_blit(0, MAIN_Y);                              /* (Walkstation: an empty progression: no printed hint) */
 }
 
 /* ---------------------------------------------------------- SONG page --- */
