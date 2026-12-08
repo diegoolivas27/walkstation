@@ -806,6 +806,7 @@ static void swing_apply(void)
     const song_t *g = csong();
     int r = (int)SONG_F_SWING_RATE(g->flags);
     arr_set_swing(r ? (g->flags & SONG_F_SWING_8 ? 240 : 120) : 0, r);
+    arr_set_human((int)SONG_F_HUMAN(g->flags));  /* (humanize: the song's own too) */
 }
 static void swing_knob(int k, int32_t e)
 {
@@ -3898,7 +3899,7 @@ static void action_run(int a)
     case A_JOB_VEL: case A_JOB_GATE: case A_JOB_XPOSE: case A_JOB_SHIFT: case A_JOB_CRESC:
         act_job(a - A_JOB_VEL);
         break;
-    case A_PH_STYLE: break;
+    case A_PH_STYLE: case A_HUMAN: break;
     case A_PH_LOAD: act_phrase(); break;
     case A_JOB_COPY: act_job_copy(0); break;
     case A_JOB_MIX: act_job_copy(1); break;
@@ -4499,7 +4500,15 @@ static void list_change(int32_t e)
         name_turn(e);
         break;
     case LK_PICK:
-        if (lst.row[lst.sel].id == A_PH_STYLE) {   /* (Walkstation: the phrase's style, its first phrase that fits) */
+        if (lst.row[lst.sel].id == A_HUMAN) {      /* (Walkstation: the song's humanize, off .. 7) */
+            song_t *g = csong();
+            int h = clampi((int)SONG_F_HUMAN(g->flags) + (int)e, 0, 7);
+            if (h != (int)SONG_F_HUMAN(g->flags)) {
+                g->flags = (uint8_t)((g->flags & ~SONG_F_HUMAN_MASK) | (uint32_t)h << 5);
+                song_touched();
+                swing_apply();
+            }
+        } else if (lst.row[lst.sel].id == A_PH_STYLE) {   /* (Walkstation: the phrase's style, its first phrase that fits) */
             int ns = ph_styles();
             if (ns) {
                 ph_sty = (uint8_t)(((ph_sty + e) % ns + ns) % ns);

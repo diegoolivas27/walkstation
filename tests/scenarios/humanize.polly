@@ -1,0 +1,28 @@
+# WALKSTATION, humanize (a play effect as swing is: no note rewritten): every note started a little late and its
+# velocity moved a little, by chance. The song's own: SEL's list on the Song page, HUMANIZE, ALGORITHM off .. 7.
+wait 300
+expect human 0
+tap HOME
+expect page 1
+tap SEL
+spin SELECT 20
+expect list_has_HUMANIZE 1
+spin ALGO 3
+expect human 3
+wait 100
+shot humanize.png
+spin ALGO 9
+expect human 7
+spin ALGO -2
+expect human 5
+tap HOME
+expect list_open 0
+# the band plays on with it (from Home)
+tap HOME
+expect page 0
+tap PLAY
+wait 2100
+expect playing 1
+expect track_hits1 >0
+tap PLAY
+expect human 5

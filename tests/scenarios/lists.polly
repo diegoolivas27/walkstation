@@ -228,6 +228,8 @@ tap SEL
 expect rows 1
 tap SEL
 spin SELECT 20
+# (Walkstation: HUMANIZE is the last row)
+spin SELECT -1
 expect list_sel 13
 spin ALGO 1
 tap SEL
@@ -236,6 +238,8 @@ expect msg2_is_copied 1
 expect song3_rows 1
 tap SEL
 spin SELECT 20
+# (Walkstation: HUMANIZE is the last row)
+spin SELECT -1
 tap SEL
 expect asking 1
 tap PLAY

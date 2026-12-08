@@ -38,7 +38,7 @@ volatile uint32_t arr_pre;
 
 /* ------------------------------------------------------------ commands --- */
 enum { C_PLAY, C_TEMPO, C_CHORD, C_SECTION, C_MUTE, C_MOUT, C_CLOCK, C_MODE, C_TRANSPOSE, C_LIVE,
-       C_REC, C_NOTE, C_QUANT, C_ERASE, C_CLICK, C_COUNT, C_SWING };
+       C_REC, C_NOTE, C_QUANT, C_ERASE, C_CLICK, C_COUNT, C_SWING, C_HUMAN };
 #define QN 64u
 static uint32_t q[QN], qb[QN];
 static volatile uint32_t q_w, q_r;
@@ -151,6 +151,7 @@ void arr_click(int mode, int rec)
 }
 void arr_count_in(uint32_t beat) { post(C_COUNT, 0, beat); }
 void arr_set_quant(int q) { post(C_QUANT, (uint32_t)(q >= 0 && q < ARR_NQ ? q : ARR_Q_16), 0); }
+void arr_set_human(int level) { post(C_HUMAN, (uint32_t)(level > 0 && level < 8 ? level : 0), 0); }
 void arr_set_swing(int unit, int rate)
 {
     post(C_SWING, (uint32_t)(unit == 120 || unit == 240 ? unit : 0), (uint32_t)(rate > 0 && rate < 8 ? rate : 0));
@@ -440,7 +441,9 @@ static void note_start(int ti, int in, int out, int vel, int chan, int len);
  * on the pair's first beat, the most on its second, in proportion between (so no two notes change order). The notes
  * waiting: a short queue, counted down a tick at a time (full: the note at once); dropped at a stop */
 #define SW_Q 24
-static uint8_t sw_unit, sw_rate, sw_n;
+static uint8_t sw_unit, sw_rate, sw_n, sw_hum;
+static uint32_t sw_seed = 0x2545F491u;
+static uint32_t sw_rnd(void) { return (sw_seed = sw_seed * 1664525u + 1013904223u) >> 16; }
 static struct { uint8_t ti, in, out, vel, chan; uint16_t len, left; } sw_q[SW_Q];
 static uint32_t sw_delay(uint32_t p)
 {
@@ -454,6 +457,12 @@ static uint32_t sw_delay(uint32_t p)
 static void sw_start(uint32_t p, int ti, int in, int out, int vel, int chan, int len)
 {
     uint32_t d = sw_delay(p);
+    if (sw_hum) {                                /* (humanize: a little late, a little louder or softer) */
+        int by = (int)(sw_rnd() % (6u * sw_hum + 1u)) - 3 * sw_hum;
+        d += sw_rnd() % (3u * sw_hum + 1u);
+        vel += by;
+        vel = vel < 1 ? 1 : vel > 127 ? 127 : vel;
+    }
     if (!d || sw_n >= SW_Q) {
         note_start(ti, in, out, vel, chan, len);
         return;
@@ -2343,6 +2352,7 @@ static void drain(void)
             break;
         case C_NOTE: key_event((int)(a & 0x7Fu), (int)(a >> 8 & 0x7Fu)); break;
         case C_QUANT: quant = (uint8_t)a; break;
+        case C_HUMAN: sw_hum = (uint8_t)a; break;
         case C_SWING:
             sw_unit = (uint8_t)a;
             sw_rate = (uint8_t)b;

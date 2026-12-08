@@ -326,6 +326,8 @@ expect playing 0
 # song 2 CLEAR SECTIONS (its rows go, the loops stay)
 tap SEL
 spin SELECT 20
+# (Walkstation: HUMANIZE is the last row)
+spin SELECT -1
 expect list_sel 13
 tap SEL
 expect asking 0
@@ -345,7 +347,7 @@ expect loop_ch9_0 916
 expect page 1
 tap SEL
 spin SELECT 20
-spin SELECT -2
+spin SELECT -3
 expect list_sel 11
 tap SEL
 expect asking 1

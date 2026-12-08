@@ -274,7 +274,7 @@ enum { LK_KNOB, LK_MORE, LK_NAME, LK_ACTION, LK_PICK, LK_SUB, LK_SLOT };
 enum { A_LOAD_PROG, A_CLEAR_LOOP, A_PLAY_FROM, A_INSERT_ROW, A_DELETE_ROW, A_CLEAR_SONG, A_COPY_SONG, A_ERASE_TRACK,
        A_CLEAR_PATTERN, A_BACK_TO_STYLE, A_ERASE_LEAD_ROW, A_ERASE_LEAD, A_QUANT_LEAD_ROW, A_COPY_LEAD, A_MATCH_BARS, A_SLOTS,
        A_CLEAR_CHORD, A_STEP, A_STYLE_TEMPO, A_FACTORY_RESET, A_NEW_SONG, A_USB_AUDIO, A_PC_AUDIO, A_BT_AUDIO,
-       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, A_JOB_SHIFT, A_JOB_CRESC, A_JOB_COPY, A_JOB_MIX, A_PH_STYLE, A_PH_LOAD, NACTIONS };
+       A_BT_ADEV, A_BT_MIDI, A_BT_DEV, A_BT_LOOK, A_BT_FORGET, A_JOB_VEL, A_JOB_GATE, A_JOB_XPOSE, A_JOB_SHIFT, A_JOB_CRESC, A_JOB_COPY, A_JOB_MIX, A_PH_STYLE, A_PH_LOAD, A_HUMAN, NACTIONS };
 static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PROGRESSION", "PLAY FROM SECTION",
                                                   "INSERT SECTION", "DELETE SECTION", "CLEAR SECTIONS", "COPY SONG TO",
                                                   "CLEAR C", "CLEAR", "BACK TO STYLE", "CLEAR M IN SECTION",
@@ -283,7 +283,7 @@ static const char *const ACTION_NAME[NACTIONS] = {"LOAD PROGRESSION", "CLEAR PRO
                                                   "FACTORY RESET", "NEW SONG", "USB AUDIO",
                                                   "COMPUTER AUDIO", "BT AUDIO", "AUDIO DEVICE", "BT MIDI", "DEVICE",
                                                   "LOOK AGAIN", "FORGET", "VELOCITY M", "GATE M", "TRANSPOSE M", "SHIFT M", "CRESCENDO M",
-                                                  "COPY M TO TRACK", "MIX M INTO TRACK", "PHRASE STYLE", "PHRASE"};
+                                                  "COPY M TO TRACK", "MIX M INTO TRACK", "PHRASE STYLE", "PHRASE", "HUMANIZE"};
 /* Walkstation: the jobs' amounts (a track's notes in a section: ui.c act_job), picked with ALGORITHM on their rows:
  * velocity -60 .. +60, gate 10 .. 200 %, transpose -24 .. +24 semitones, shift -960 .. +960 ticks (480 a quarter
  * note), crescendo -60 .. +60 (the velocity change reached at the section's end). Kept until power-off.
@@ -4620,7 +4620,7 @@ static void page_footer(char *t)
         cat_s(t, k == LK_NAME ? "ALGO letter|SEL next|HOME back"
                : k == LK_ACTION && lst.row[lst.sel].id == A_BT_DEV ? "SELECT move|SEL play|HOME back"
                : k == LK_ACTION ? "SELECT move|SEL do it|HOME back"
-               : k == LK_PICK && (lst.row[lst.sel].id == A_STEP || lst.row[lst.sel].id == A_PH_STYLE || lst.row[lst.sel].id == A_USB_AUDIO ||
+               : k == LK_PICK && (lst.row[lst.sel].id == A_STEP || lst.row[lst.sel].id == A_PH_STYLE || lst.row[lst.sel].id == A_HUMAN || lst.row[lst.sel].id == A_USB_AUDIO ||
                                   lst.row[lst.sel].id == A_PC_AUDIO || lst.row[lst.sel].id == A_BT_AUDIO ||
                                   lst.row[lst.sel].id == A_BT_MIDI)
                  ? "SELECT move|ALGO set|HOME back"
@@ -5174,6 +5174,15 @@ static void list_build(void)
         list_add(ACTION_NAME[A_CLEAR_SONG], 0, LK_ACTION, A_CLEAR_SONG);   /* (the sections and melodies) */
         list_add(ACTION_NAME[A_NEW_SONG], 0, LK_ACTION, A_NEW_SONG);       /* (all of the song, as on a new FM-1) */
         list_add(ACTION_NAME[A_COPY_SONG], v, LK_PICK, A_COPY_SONG);
+        {   /* Walkstation: HUMANIZE (ALGORITHM: off, 1 .. 7), the song's own */
+            static char hv[4];
+            int h = (int)SONG_F_HUMAN(csong()->flags);
+            if (h)
+                itoa_u((uint32_t)h, hv);
+            else
+                cat_s(hv, "off");
+            list_add(ACTION_NAME[A_HUMAN], hv, LK_PICK, A_HUMAN);
+        }
     } else if ((keep >= P_PATTERN && keep <= P_TONE) || keep == P_NOTES) {   /* (Effects: every song's, no instrument: no
                                                       * actions) */
         if (app.lead) {                              /* a melody: its notes in a section ("the cursor's / playing"), all;

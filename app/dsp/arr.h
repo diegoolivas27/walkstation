@@ -194,6 +194,8 @@ typedef struct {
                                                 * sixteenths); 0 in songs saved before: no swing */
 #define SONG_F_SWING_8 0x10u
 #define SONG_F_SWING_MASK 0x1Eu
+#define SONG_F_HUMAN(f) ((f) >> 5 & 7u)      /* Walkstation: bits 5-7 humanize, 0 (off) .. 7 (arr_set_human) */
+#define SONG_F_HUMAN_MASK 0xE0u
 /* the four songs' settings and rows (OBJ_SONGS), and each song's 16 loops (its progressions: its own; in RAM the
  * selected song's, loops_part_t) packed in the rest of the object (loops.h loops_pack: only the loops not as a song
  * starts them, each only its chord changes). The four songs share one pool, prog[]: song n's bytes after songs
@@ -441,6 +443,10 @@ void arr_set_quant(int q);                       /* ARR_Q_*, ARR_Q_16 at init */
  * 78 %; 4, 66 %: a triplet's), the notes between moved in proportion. The band's and the tracks'. A song's is kept in
  * its flags (SONG_F_SWING*, below) */
 void arr_set_swing(int unit, int rate);
+/* Walkstation: humanize, a play effect as swing is (no note rewritten): every note of the band and the melodies
+ * started 0 .. 3 x level ticks late and its velocity moved by up to 3 x level either way, by chance. level 0 (off)
+ * .. 7 (at 120 BPM: up to 22 ms and 21 of velocity). The song's own (SONG_F_HUMAN) */
+void arr_set_human(int level);
 /* the playing pattern's track: its notes removed (while that slot is being stored: right after) */
 void arr_erase_track(int trk);
 /* a slot's pattern as it is now, recordings included (main loop); returns its arr_dirty count, which counts
