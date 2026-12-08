@@ -1,11 +1,13 @@
 # Walkstation for the M-VAVE FM-1
 
-Walkstation is a QY100-style pocket sequencer for the M-VAVE FM-1, in progress. It is a fork of
+Walkstation is a QY100-style pocket sequencer for the M-VAVE FM-1. It is a fork of
 [Polly](https://github.com/charlesvestal/fm1-polly) by Charles Vestal (GPL-3.0-only), and keeps Polly's arranger, chord
-engine and General MIDI sound set. So far it differs from Polly in its look (off-white paper, ink, one brick red for what
-sounds now), in having no printed hints on everyday pages, and in its name and package identity (FM-1_52, to be checked
-against The Firmware Hub's list before a release). The linear tracks, phrase library, step recording, jobs and play
-effects of the QY100 are not built yet. Everything below is Polly's README and still describes how it works.
+engine and General MIDI sound set. To that it adds eight melody tracks, a lanes view of the song, step recording, jobs,
+play effects (swing, humanize, tempo ramps, playback transpose), a phrase library, improvising tracks, scale lock,
+three styles of its own, and MIDI files in and out from a computer, in an off-white, ink and brick-red look.
+
+**[WALKSTATION.md](WALKSTATION.md) covers everything it adds.** Everything below is Polly's README and still describes
+how the rest works. It has not been installed on hardware yet: so far it runs in the simulator and the browser emulator.
 
 ---
 
