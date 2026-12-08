@@ -15,10 +15,10 @@
  * edit's flash, the knob last turned, REC, a chord you play over a progression, questions and messages). Ink and its
  * neutrals: everything that stays put (names, values, selections, the place PLAY starts). Slate / amber: Groove A /
  * Groove B, on their pills only (Intro, Fills, Ending: neutral outlined pills). Plum: the melodies */
-#define K_BG RGB(244, 241, 234)
-#define K_PANEL RGB(236, 232, 223)
-#define K_PANEL2 RGB(224, 219, 208)                  /* a selected row or strip (with an ink outline) */
-#define K_LINE RGB(217, 212, 201)
+#define K_BG RGB(245, 239, 222)                      /* (Walkstation: warm paper) */
+#define K_PANEL RGB(214, 230, 240)                   /* (a sky blue: the panels, as painted hoardings) */
+#define K_PANEL2 RGB(176, 208, 228)                  /* a selected row or strip (with an ink outline) */
+#define K_LINE RGB(196, 214, 224)
 /* dim ink: secondary words (knob names, hints, the tag, the footer's jobs), 5.6:1 on K_BG, 4.8:1 on K_PANEL (WCAG's 4.5
  * for small text); K_FAINT, fainter, only for what may be missed (scroll bars, empty marks, separators, rules) */
 #define K_DIM RGB(107, 104, 97)
@@ -26,11 +26,11 @@
 #define K_TEXT RGB(58, 56, 53)
 #define MSG_BAR 1
 #define K_ACCENT RGB(58, 56, 53)
-#define K_ACCENT_L RGB(185, 180, 169)                /* light coral: a hint where you act (the Song page's insertion line) */
+#define K_ACCENT_L RGB(138, 180, 206)                /* light coral: a hint where you act (the Song page's insertion line) */
 #define K_TEAL RGB(159, 42, 36)
 #define K_TEAL_T RGB(234, 211, 207)
 #define K_TEAL_M RGB(205, 143, 138)                  /* a playing bar's beats gone by */
-#define K_AMBER RGB(140, 136, 128)                    /* Groove B */
+#define K_AMBER RGB(86, 140, 176)                      /* Groove B */
 #define K_SLATE RGB(92, 89, 83)                    /* Groove A */
 #define K_PLUM RGB(122, 118, 110)                    /* the melodies */
 #define K_REC K_TEAL                                  /* REC (its dot, its line): you */
@@ -723,6 +723,35 @@ static const char *batt_words(int b)                 /* the screen reader's (sp_
     return b >= 0 && b <= 4 ? W[b] : 0;
 }
 
+#include "splash_art.h"
+/* Walkstation's start-up screen (plat.h APP_SPLASH): the drawing in brick red on the paper, the name in white on a
+ * band of sky blue under it. Drawn 40 rows at a time (the canvas is the pages' own) */
+#define K_SKY RGB(150, 196, 224)
+void app_splash(void)
+{
+    const uint8_t *p = SPLASH_ART;
+    int32_t row = 0;                                 /* (the drawing's row about to be read) */
+    for (int32_t y0 = 0; y0 < 240; y0 += 40) {
+        cv_begin(240, 40, y0 >= 180 ? K_SKY : K_BG);
+        if (y0 == 160)
+            cv_rect(0, 20, 240, 20, K_SKY);          /* (the band starts at 180) */
+        for (int32_t y = y0; y < y0 + 40; y++) {
+            int32_t r = y - (SPLASH_ART_Y0 + 6);
+            if (r < 0 || r >= SPLASH_ART_ROWS || r != row)
+                continue;
+            for (int32_t n = *p++; n > 0; n--, p += 2)
+                cv_rect(p[0], y - y0, p[1], 1, K_TEAL);
+            row++;
+        }
+        if (y0 == 160)
+            text_c(120, 26, &FONT_L, APP_NAME, RGB(255, 255, 255));   /* (its top; the rest in the next band) */
+        if (y0 == 200) {
+            text_c(120, 26 - 40, &FONT_L, APP_NAME, RGB(255, 255, 255));
+            text_c(120, 22, &FONT_S, APP_TAGLINE, RGB(255, 255, 255));
+        }
+        cv_blit(0, y0);
+    }
+}
 static const char *const BTN_LABEL[NB];
 static uint32_t row_done(const row_t *w);
 static uint32_t pat_done(void);
@@ -2526,8 +2555,8 @@ static int32_t ov_y = 37, ov_h = 22, ov_bars = 4;  /* (Notes: higher, smaller, t
 #define OV_MIN 5
 #define LN_Y 66                                      /* the lane's four bars */
 #define LN_H 51
-#define K_SLATE_L RGB(207, 202, 191)                 /* Groove A, B as a light tint (the song's line) */
-#define K_AMBER_L RGB(226, 221, 210)
+#define K_SLATE_L RGB(200, 204, 204)                 /* Groove A, B as a light tint (the song's line) */
+#define K_AMBER_L RGB(196, 220, 234)
 #define K_PLUM_P RGB(217, 212, 201)                  /* the other melody, pale */
 static void strip_layout(const smap_t *m, int16_t *sx, int16_t *sw)
 {

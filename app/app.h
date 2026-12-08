@@ -8,7 +8,8 @@
 #include "dsp/arr.h"
 
 #define APP_NAME "Walkstation"
-#define APP_TAGLINE "A pocket arranger"
+#define APP_TAGLINE "A pocket sequencer"
+#define APP_SPLASH 1                     /* Walkstation: its own start-up screen (pages.c app_splash) */
 #ifdef APP_VERSION                       /* a release build passes its own (base/tools/build.py --release) */
 #define GM_VERSION APP_VERSION " BETA"
 #else
