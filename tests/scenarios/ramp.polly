@@ -1,0 +1,47 @@
+# WALKSTATION, tempo ramps: a section's own, the tempo moved by -30 .. +30 BPM across it (a ritardando, an
+# accelerando); the sections after it play at the tempo reached. The lanes page's KNOB 4, RAMP. 120 BPM; a section of
+# P1 is 4 bars (16 beats).
+wait 300
+spin K2 15
+expect tempo 120
+poke_row 1
+tap HOME
+turn SELECT 1
+turn SELECT 1
+expect page 3
+expect row_ramp1 100
+# two clicks down: -10 BPM across the section
+spin K4 -2
+expect row_ramp1 90
+expect row_sect1 0
+wait 100
+shot ramp_knob.png
+# its groove turned: the ramp stays
+turn SELECT -1
+turn SELECT -1
+expect page 1
+spin K3 1
+expect row_sect1 1
+expect row_ramp1 90
+spin K3 -1
+turn SELECT 1
+turn SELECT 1
+tap PLAY
+wait 200
+expect bpm_now 120
+# (the Intro first, 2 bars at 120: 4 s; then the section, slowing)
+wait 4000
+expect bpm_now 119
+shot ramp_playing.png
+wait 3000
+expect bpm_now 116
+tap PLAY
+wait 100
+# stopped: the song's tempo again
+expect bpm_now 120
+expect tempo 120
+# up past none: +5 .. +30 at most
+spin K4 20
+expect row_ramp1 130
+spin K4 -6
+expect row_ramp1 100

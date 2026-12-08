@@ -1750,8 +1750,9 @@ static void song_rec_sect(int sec)
     if (r >= g->nrows)
         return;
     songs_write(1);
-    g->row[r].sect = (uint8_t)(row_nofill(&g->row[r]) ? (sec == SEC_B ? ROW_B_NOFILL : ROW_A_NOFILL)
-                                                     : (sec == SEC_B ? ROW_B : ROW_A) + row_fill(&g->row[r]));
+    g->row[r].sect = (uint8_t)((g->row[r].sect & ~7u) |   /* (its tempo ramp kept) */
+                               (row_nofill(&g->row[r]) ? (sec == SEC_B ? ROW_B_NOFILL : ROW_A_NOFILL)
+                                                       : (sec == SEC_B ? ROW_B : ROW_A) + row_fill(&g->row[r])));
     songs_write(0);
 }
 /* REC on SONG: on (MODE SONG first; playing, from the cursor's row at the next bar line; stopped, PLAY on SONG
@@ -1831,8 +1832,16 @@ static void song_knob(int k, int32_t e)
         v = w->loop;
         to = clampi(v + accel(EN_K2, e), 0, ARR_LOOPS - 1);
     } else if (k == 2) {                         /* GROOVE: along SECT_ORDER (A, A + fill, A no fill, B ...), stopping */
-        v = w->sect;
+        v = (int)ROW_SECT(w);
         to = SECT_ORDER[clampi(sect_rank(v) + (int)e, 0, ROW_NSECT - 1)];
+    } else if (ui.page == P_SONG3) {             /* Walkstation: RAMP (the lanes' KNOB 4): -30 .. -5, none, +5 .. +30 */
+        static const uint8_t ORDER[ROW_RAMPS + 1] = {1, 2, 3, 4, 5, 6, 0, 7, 8, 9, 10, 11, 12};
+        int at = 6;
+        v = (int)ROW_RAMP(w);
+        for (int i = 0; i <= ROW_RAMPS; i++)
+            if (ORDER[i] == v)
+                at = i;
+        to = ORDER[clampi(at + (int)e, 0, ROW_RAMPS)];
     } else {
         v = w->rep;
         to = clampi(v + (int)e, 1, 8);
@@ -1846,7 +1855,9 @@ static void song_knob(int k, int32_t e)
         w->loop = (uint8_t)to;
     else if (k == 2)                             /* (this section's own: the others playing its progression keep
                                                   * theirs) */
-        w->sect = (uint8_t)to;
+        w->sect = (uint8_t)((w->sect & ~7u) | (uint32_t)to);
+    else if (k == 3 && ui.page == P_SONG3)
+        w->sect = (uint8_t)((w->sect & 7u) | (uint32_t)to << 3);
     else if (k == 3)
         w->rep = (uint8_t)to;
     songs_write(0);
@@ -5284,7 +5295,7 @@ static void sp_section_added(int r)
     loop_label(g->row[r].loop % ARR_LOOPS, t);
     sp_text(t);
     sp_cat(", ");
-    sp_text(ROW_SECT_NAME[g->row[r].sect % ROW_NSECT]);
+    sp_text(ROW_SECT_NAME[ROW_SECT(&g->row[r]) % ROW_NSECT]);
     ann_say(sp_buf, 0, ANN_NOW);
     sp_said = 1;
 }
@@ -5817,7 +5828,7 @@ static void sp_details(void)
             loop_label(w->loop % ARR_LOOPS, t);
             sp_text(t);
             sp_cat(", ");
-            sp_text(ROW_SECT_NAME[w->sect % ROW_NSECT]);
+            sp_text(ROW_SECT_NAME[ROW_SECT(w) % ROW_NSECT]);
             if (w->rep > 1) {
                 sp_cat(", ");
                 sp_int(w->rep);

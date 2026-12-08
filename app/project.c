@@ -323,7 +323,7 @@ int project_songs_load(songs_t *s)
             row_t *r = &g->row[k];
             if (r->loop >= ARR_LOOPS)
                 r->loop = 0;
-            if (r->sect >= ROW_NSECT)
+            if (ROW_SECT(r) >= ROW_NSECT || ROW_RAMP(r) > ROW_RAMPS)   /* (Walkstation: its section and its ramp) */
                 r->sect = ROW_A;
             if (r->rep < 1u || r->rep > 8u)
                 r->rep = 1;

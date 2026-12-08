@@ -724,7 +724,7 @@ static void draw_header(void)
         nfree += slot_kind[i] == SLOT_NONE;
     uint32_t h = hash(2166136261u, ui.page | (uint32_t)msg << 8 | (uint32_t)un << 9 | (uint32_t)rec << 11 |
                                        (uint32_t)ext << 12 | (uint32_t)sel << 13 | (uint32_t)ask << 14 |
-                                       (uint32_t)csong()->tempo << 16);
+                                       (uint32_t)(arr_playing && app.mode == ARR_SONG ? arr_bpm_now : csong()->tempo) << 16);
     h = hash(h, (uint32_t)proj.song | (uint32_t)slots << 24 | (uint32_t)nfree << 25 | (uint32_t)ts.on << 30);
     h = hash(h, (uint32_t)cnt | (uint32_t)(batt() + 1) << 8 | (uint32_t)app_lead() << 16);
     if (msg)
@@ -805,7 +805,7 @@ static void draw_header(void)
             if (ext)
                 cat_s(t, "ext");
             else
-                itoa_u(csong()->tempo, t);
+                itoa_u(arr_playing && app.mode == ARR_SONG ? arr_bpm_now : csong()->tempo, t);   /* (a song's ramps: the tempo now) */
             r -= text_w(&FONT_S, t);
             cv_text(r, 4, &FONT_S, t, K_TEXT);
             r -= 6;
@@ -3534,7 +3534,7 @@ static void lanes_strip(void)
         for (int i = 0; i < m.n; i++) {
             int32_t x0 = LS_X + (int32_t)(m.b0[i] * (uint32_t)LS_W / m.total);
             int32_t x1 = LS_X + (int32_t)(m.b0[i + 1] * (uint32_t)LS_W / m.total);
-            int b = g->row[i].sect == ROW_B || g->row[i].sect == ROW_B_FILL || g->row[i].sect == ROW_B_NOFILL;
+            int b = row_main(&g->row[i]) == SEC_B;
             cv_rect(x0, 6, x1 - x0 > 2 ? x1 - x0 - 1 : 1, 10, v.live && i == v.r ? K_TEAL : b ? K_SLATE_L : K_FAINT);
         }
         w0 = at / LA_BARS * LA_BARS;
@@ -3619,7 +3619,7 @@ static void draw_song_lanes(void)
         cv_rect(x, 2, 1, LA_TY + ARR_TRACKS * LA_TP - 4, play ? K_TEAL : cur ? K_TEXT : K_LINE);
         if (bar == m.b0[s]) {                        /* PT: the section starting here */
             char *e = itoa_u((uint32_t)s + 1u, t);
-            *e++ = w->sect == ROW_B || w->sect == ROW_B_FILL || w->sect == ROW_B_NOFILL ? 'B' : 'A';
+            *e++ = row_main(w) == SEC_B ? 'B' : 'A';
             *e = 0;
             text_fit(x + 3, cap_y(2, 11, &FONT_XS), &FONT_XS, t, LA_CW - 4, col);
         }
@@ -4210,7 +4210,14 @@ static void song_page_knobs(knob_t *k)
             kv(&k[1], "Prog", "-", 0, ARR_LOOPS);
         else
             kv(&k[1], "Prog", b, w->loop % ARR_LOOPS + 1, ARR_LOOPS);
-        kv(&k[2], "Groove", ROW_SECT_NAME[w->sect % ROW_NSECT], sect_rank(w->sect), ROW_NSECT - 1);
+        kv(&k[2], "Groove", ROW_SECT_NAME[ROW_SECT(w) % ROW_NSECT], sect_rank((int)ROW_SECT(w)), ROW_NSECT - 1);
+        if (ui.page == P_SONG3) {                    /* Walkstation: the lanes' KNOB 4, the section's tempo ramp */
+            int d = row_ramp_bpm(w);
+            b[0] = d < 0 ? '-' : '+';
+            itoa_u((uint32_t)(d < 0 ? -d : d), b + 1);
+            kv(&k[3], "Ramp", d ? b : "-", d ? (int)ROW_RAMP(w) : 0, ROW_RAMPS);
+            break;
+        }
         itoa_u(w->rep ? w->rep : 1u, cat_s(b, "x"));
         kv(&k[3], "Repeat", b, w->rep, 8);
         break;

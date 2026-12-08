@@ -170,6 +170,10 @@ int app_expect(const char *what, int *got_out)
         got = stp.val;
     else if (!strcmp(what, "swing_type"))         /* the song's swing: 0 off, 1 sixteenths, 2 eighths; its rate 1..7 */
         got = !SONG_F_SWING_RATE(csong()->flags) ? 0 : csong()->flags & SONG_F_SWING_8 ? 2 : 1;
+    else if (!strcmp(what, "bpm_now"))            /* the tempo playing (a song's ramps in it) */
+        got = arr_bpm_now;
+    else if (!strncmp(what, "row_ramp", 8))       /* row_rampN: row N's tempo ramp in BPM */
+        got = row_ramp_bpm(&csong()->row[(atoi(what + 8) - 1) % ARR_ROWS]) + 100;
     else if (!strcmp(what, "scale"))
         got = proj.scale;
     else if (!strncmp(what, "knote", 5))          /* knoteK: the note key K (0..26) last gave */
@@ -357,7 +361,7 @@ int app_expect(const char *what, int *got_out)
     else if (!strncmp(what, "row_rep", 7))
         got = csong()->row[(atoi(what + 7) - 1) % ARR_ROWS].rep;
     else if (!strncmp(what, "row_sect", 8))       /* ROW_A 0, ROW_A_FILL 1, ROW_B 2, ROW_B_FILL 3, ROW_A_NOFILL 4, ROW_B_NOFILL 5 */
-        got = csong()->row[(atoi(what + 8) - 1) % ARR_ROWS].sect;
+        got = ROW_SECT(&csong()->row[(atoi(what + 8) - 1) % ARR_ROWS]);
     else if (!strncmp(what, "row_mute", 8))
         got = csong()->row[(atoi(what + 8) - 1) % ARR_ROWS].mute;
     else if (!strncmp(what, "row_key", 7))

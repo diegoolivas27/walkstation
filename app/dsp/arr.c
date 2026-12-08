@@ -1293,6 +1293,47 @@ static uint32_t row_ticks(void)
     uint32_t bar = bar_len(&pat[cur]), t = (uint32_t)sn.cur_len * ARR_PPQ;
     return (t + bar - 1) / bar * bar;
 }
+/* Walkstation: the song's tempo ramps (arr.h ROW_RAMP). The tempo at the row's tick rt: the song's, the ramps of the
+ * rows before it (as if played from the song's start: the same wherever PLAY began), and this row's share of its own
+ * so far, in sixteenths of a BPM, kept in 40 .. 240. No ramp so far: the song's tempo as C_TEMPO set it */
+volatile uint8_t arr_bpm_now = 120;
+static uint8_t tp_bpm = 120, tp_on, tp_row = 255;
+static int16_t tp_off;
+static void tempo_plain(void)
+{
+    if (tp_on)
+        fpt = FPT_Q16_1BPM / tp_bpm;
+    tp_on = 0;
+    tp_row = 255;
+    arr_bpm_now = tp_bpm;
+}
+static void tempo_ramp(uint32_t rt)
+{
+    int d, q;
+    uint32_t len;
+    if (mode != ARR_SONG || !rows_live || !sg || row >= sg->nrows) {
+        tempo_plain();
+        return;
+    }
+    if (!rt || tp_row != row) {
+        tp_off = 0;
+        for (int j = 0; j < row; j++)
+            tp_off = (int16_t)(tp_off + row_ramp_bpm(&sg->row[j]));
+        tp_row = (uint8_t)row;
+    }
+    d = row_ramp_bpm(&sn.cur);
+    if (!d && !tp_off) {
+        tempo_plain();
+        tp_row = (uint8_t)row;
+        return;
+    }
+    len = row_ticks();
+    q = (tp_bpm + tp_off) * 16 + (len ? (int)((int32_t)d * 16 * (int32_t)(rt < len ? rt : len) / (int32_t)len) : 0);
+    q = q < 40 * 16 ? 40 * 16 : q > 240 * 16 ? 240 * 16 : q;
+    fpt = FPT_Q16_1BPM / (uint32_t)q * 16u;
+    tp_on = 1;
+    arr_bpm_now = (uint8_t)(q / 16);
+}
 static void lead_press(int key, int snd, int vel) /* a key on a lead, recording, a row playing (a block's start) */
 {
     lrec_t *r = 0;
@@ -1358,6 +1399,7 @@ static void lead_release(int key, uint32_t end)
 static void lead_tick(int play)
 {
     uint32_t rt = ld_tick++;
+    tempo_ramp(rt);
     lrec_due();
     if (!leads_heard() || !lead_sync())
         return;                                    /* (busy: its notes due play at the first tick after) */
@@ -1644,6 +1686,7 @@ static void transport_start(void)
 }
 static void transport_stop(void)
 {
+    tempo_plain();
     rec_flush(1);                                  /* the notes being recorded end here */
     lrec_flush(1);
     arr_playing = 0;
@@ -2256,6 +2299,8 @@ static void drain(void)
             break;
         case C_TEMPO:                              /* Q16 frames a tick: 5512.5 / bpm (to 1/65536 frame) */
             fpt = FPT_Q16_1BPM / a;
+            tp_bpm = arr_bpm_now = (uint8_t)a;
+            tp_on = 0;
             break;
         case C_CHORD: chord_change(arr_chord_unpack(a), 1); break;
         case C_SECTION:                            /* (a Fill in the Intro or the Ending: ignored) */

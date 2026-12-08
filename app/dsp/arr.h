@@ -222,12 +222,24 @@ typedef struct {
     uint16_t rsv2;
     loop_t loop[ARR_LOOPS];
 } loops_part_t;
+/* Walkstation: a row's sect holds two things: bits 0-2 its section (ROW_*: ROW_SECT), bits 3-7 its tempo ramp
+ * (ROW_RAMP: 0 none, 1 .. 12: the tempo moved by -30 .. -5, +5 .. +30 BPM across the row, a ritardando or an
+ * accelerando; the rows after it play at the tempo reached, to the song's end). 0 in songs saved before */
+#define ROW_SECT(r) ((r)->sect & 7u)
+#define ROW_RAMP(r) ((r)->sect >> 3)
+#define ROW_RAMPS 12
+static inline int row_ramp_bpm(const row_t *r)
+{
+    int c = ROW_RAMP(r);
+    return !c || c > ROW_RAMPS ? 0 : (c <= 6 ? c - 7 : c - 6) * 5;
+}
 static inline int row_main(const row_t *r)
 {
-    return r->sect == ROW_B || r->sect == ROW_B_FILL || r->sect == ROW_B_NOFILL ? SEC_B : SEC_A;
+    return ROW_SECT(r) == ROW_B || ROW_SECT(r) == ROW_B_FILL || ROW_SECT(r) == ROW_B_NOFILL ? SEC_B : SEC_A;
 }
-static inline int row_fill(const row_t *r) { return r->sect == ROW_A_FILL || r->sect == ROW_B_FILL; }
-static inline int row_nofill(const row_t *r) { return r->sect == ROW_A_NOFILL || r->sect == ROW_B_NOFILL; }
+static inline int row_fill(const row_t *r) { return ROW_SECT(r) == ROW_A_FILL || ROW_SECT(r) == ROW_B_FILL; }
+static inline int row_nofill(const row_t *r) { return ROW_SECT(r) == ROW_A_NOFILL || ROW_SECT(r) == ROW_B_NOFILL; }
+extern volatile uint8_t arr_bpm_now;      /* the tempo playing (a song's ramps in it), 40..240 */
 
 /* ---- pattern numbers (a song's style[]): 0..ARR_USER_PATTERNS-1 the user patterns; ARR_FACTORY0 + 6 s + k the
  * factory style s's section k (0 Intro, 1 Main A, 2 Main B, 3 Fill AB, 4 Fill BA, 5 Ending: a slot); ARR_BANK0 +
