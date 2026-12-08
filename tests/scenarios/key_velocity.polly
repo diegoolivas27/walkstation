@@ -1,0 +1,57 @@
+# WALKSTATION, the keys' velocity (fm1-base lib/touch.h): Setup's list, KEY VELOCITY, off or on. Off, a key plays at
+# its track's velocity (a band instrument: 100; a melody: its VELOCITY); on, at the velocity it was struck at.
+# M1 plays channel 7. "key K down VEL": the simulator's key landing at VEL.
+wait 300
+expect keyvel 0
+tap EDIT
+turn ALGO 4
+expect lead_sel 1
+key 0 down 40
+wait 30
+key 0 up
+wait 30
+expect heard_ch7 53
+expect vel_ch7 100
+# on
+tap GLO
+tap SEL
+spin SELECT 20
+expect list_has_KEY_VELOCITY 1
+spin ALGO 1
+expect keyvel 1
+wait 100
+shot key_velocity.png
+tap HOME
+tap EDIT
+wait 100
+key 0 down 40
+wait 40
+key 0 up
+wait 40
+expect vel_ch7 40
+key 2 down 120
+wait 40
+key 2 up
+wait 40
+expect heard_ch7 55
+expect vel_ch7 120
+# a top-row key (C#5 up: no converter there) still plays
+key 24 down 90
+wait 40
+key 24 up
+wait 40
+expect heard_ch7 77
+# off again: the track's velocity
+tap GLO
+tap SEL
+spin SELECT 20
+spin ALGO -1
+expect keyvel 0
+tap HOME
+tap EDIT
+wait 100
+key 0 down 40
+wait 40
+key 0 up
+wait 40
+expect vel_ch7 100

@@ -1522,6 +1522,7 @@ static void preview_poll(void)
     ui.pv_t = now ? now : 1u;
 }
 static void song_key(int k);
+static int key_vel(int k);                      /* (Walkstation: the velocity a key was struck at, below) */
 static void key_down(int k)
 {
     int r = key_role(), b = ordinal(BLACK_K, 11, k);
@@ -1546,7 +1547,7 @@ static void key_down(int k)
         ui.kmode[k] = KM_PLAY;
         if (proj.scale && (app.lead || app.trk[pslot()][proj.trk & 7].chan != 9))   /* (scale lock: not the drums) */
             ui.knote[k] = (uint8_t)scale_note(ui.knote[k]);
-        arr_key(ui.knote[k], 1, app.lead ? clampi(sel_lead()->vel, 1, 127) : 100);   /* the selected track's sound;
+        arr_key(ui.knote[k], 1, key_vel(k) ? key_vel(k) : app.lead ? clampi(sel_lead()->vel, 1, 127) : 100);   /* the selected track's sound;
                                                  * recorded when recording (a lead: its VELOCITY) */
         if (ui.page == P_NOTES && !arr_recording && !ui.rec_want)
             ne_key(ui.knote[k]);                 /* Notes: at an empty place, entered */
@@ -3959,7 +3960,7 @@ static void action_run(int a)
     case A_JOB_STRUM:
         act_job(job_of(a));
         break;
-    case A_PH_STYLE: case A_HUMAN: case A_SCALE: case A_TREAT: case A_PXPOSE: break;
+    case A_PH_STYLE: case A_HUMAN: case A_SCALE: case A_TREAT: case A_PXPOSE: case A_KEYVEL: break;
     case A_PH_LOAD: act_phrase(); break;
     case A_JOB_COPY: act_job_copy(0); break;
     case A_JOB_MIX: act_job_copy(1); break;
@@ -4595,7 +4596,12 @@ static void list_change(int32_t e)
             phrase_hear();
         } else if (lst.row[lst.sel].id == A_STEP)     /* STEP: beat, half, bar (the keys' step writing) */
             app.cstep = (uint8_t)clampi(app.cstep + d, 0, 2);
-        else if (lst.row[lst.sel].id == A_USB_AUDIO) {   /* USB AUDIO: follows knob, full (main_fm1.c render_block) */
+        else if (lst.row[lst.sel].id == A_KEYVEL) {   /* (Walkstation) KEY VELOCITY: off, on (input: touch_on) */
+            if (proj.keyvel != (uint8_t)(d > 0)) {
+                proj.keyvel = (uint8_t)(d > 0);
+                mark_dirty();
+            }
+        } else if (lst.row[lst.sel].id == A_USB_AUDIO) {   /* USB AUDIO: follows knob, full (main_fm1.c render_block) */
             if (proj.usb_full != (uint8_t)(d > 0)) {
                 proj.usb_full = (uint8_t)(d > 0);
                 mark_dirty();
@@ -4737,9 +4743,30 @@ static void midi_in(void)
 
 #include "editor.c"                             /* Notes, the note editor */
 static void do_undo(int redo);
+/* Walkstation: KEY VELOCITY (Setup's list; proj.keyvel): on, the keys come from fm1-base's lib/touch.h, each with the
+ * velocity it was struck at. Turned on or off only with no key held (the keys change hands) */
+static uint8_t keyvel_on;
+static uint32_t keys_now(void)
+{
+    if (keyvel_on != (proj.keyvel != 0) && !(keyvel_on ? touch_keys() : plat_keys())) {
+        keyvel_on = (uint8_t)(proj.keyvel != 0);
+        touch_on(keyvel_on);
+    }
+    if (!keyvel_on)
+        return plat_keys();
+    touch_poll();
+    return touch_keys();
+}
+/* the velocity key k was just struck at, 1..127; 0: not read (KEY VELOCITY off, or a top-row key without a reading) */
+static int key_vel(int k)
+{
+    if (!keyvel_on)
+        return 0;
+    return touch_sensed((uint32_t)k) ? touch_vel((uint32_t)k) : touch_vel_contact((uint32_t)k);
+}
 static void input(void)
 {
-    uint32_t btn = plat_buttons(), keys = plat_keys(), ch, i;
+    uint32_t btn = plat_buttons(), keys = keys_now(), ch, i;
     int32_t e, ev[NE];
     ch = btn ^ ui.btn;
     ui.btn = btn;

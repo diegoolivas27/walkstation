@@ -72,6 +72,12 @@ A melody track's list has **IMPROVISE M1**: off, Chord, Arpeggio, Line or Improv
 made from the chord sounding while the song's sections play, beside anything written on it. Nothing is recorded. The
 track's Velocity is theirs.
 
+## Key velocity
+
+Setup's list has **KEY VELOCITY**: off or on. On, a key plays (and records) as hard as it is struck; off, at its
+track's velocity as before. Turned on or off once no key is held. It uses fm1-base's key sensing, which reads the keys
+with no change to the hardware; the seven keys of the top row (C#5 to G5) are read a simpler way.
+
 ## Scale lock
 
 The Song page's list has **KEYS SCALE**: off, Major, Minor, Maj pent, Min pent, Dorian, Mixolyd, In, Ryukyu, Hirajoshi,
@@ -105,5 +111,4 @@ clock while it records, as a controller's notes are recorded.
 
 ## Not built
 
-A velocity offset as a play effect, USB audio stems, Ableton Link, and the keys' velocity and pressure (which needs
-tuning on the hardware).
+A velocity offset as a play effect, USB audio stems, Ableton Link, and the keys' pressure (aftertouch).

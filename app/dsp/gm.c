@@ -111,6 +111,7 @@ int gm_host_fx_settled(void) { return rev_wet == rev_to && cho_lvl == cho_to; } 
 int16_t gm_host_heard[16] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};   /* the tests: each
                                                   * channel's last note-on into the synth (-1 none) */
 uint32_t gm_host_ons[16];                        /* ... and its note-ons counted */
+uint8_t gm_host_vel[16];                         /* ... and that note-on's velocity (Walkstation) */
 #endif
 static void synth_write(uint32_t m, uint32_t at)
 {
@@ -121,6 +122,7 @@ static void synth_write(uint32_t m, uint32_t at)
 #ifdef PLAT_HOST
     if (st == 0x90u && b[2]) {
         gm_host_heard[b[0] & 15u] = (int16_t)b[1];
+        gm_host_vel[b[0] & 15u] = b[2];
         gm_host_ons[b[0] & 15u]++;
     }
 #endif

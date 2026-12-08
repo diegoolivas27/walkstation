@@ -14,7 +14,7 @@
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
-    "features": ["bluetooth-midi", "bluetooth-audio", "usb-audio-in", "usb-audio-out", "screen-reader", "screen-mirror", "backup", "resources"]
+    "features": ["bluetooth-midi", "bluetooth-audio", "usb-audio-in", "usb-audio-out", "velocity", "pressure", "screen-reader", "screen-mirror", "backup", "resources"]
   },
   "credits": "Forked from Polly by Charles Vestal. Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). GM sounds: Sonivox EAS (Apache-2.0). Drums: the Groove MIDI Dataset (CC BY 4.0)."
 }

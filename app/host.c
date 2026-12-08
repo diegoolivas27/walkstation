@@ -81,6 +81,9 @@ int app_expect(const char *what, int *got_out)
     else if (!strncmp(what, "heard_ch", 8)) {     /* heard_chN: the last note-on into the synth on channel N (1..16), -1 none */
         extern int16_t gm_host_heard[16];
         got = gm_host_heard[(atoi(what + 8) - 1) & 15];
+    } else if (!strncmp(what, "vel_ch", 6)) {     /* vel_chN: that note-on's velocity */
+        extern uint8_t gm_host_vel[16];
+        got = gm_host_vel[(atoi(what + 6) - 1) & 15];
     } else if (!strncmp(what, "ons_ch", 6)) {     /* ons_chN: note-ons into the synth on channel N (1..16) since hitreset */
         extern uint32_t gm_host_ons[16];
         got = (int)gm_host_ons[(atoi(what + 6) - 1) & 15];
@@ -172,6 +175,8 @@ int app_expect(const char *what, int *got_out)
         got = !SONG_F_SWING_RATE(csong()->flags) ? 0 : csong()->flags & SONG_F_SWING_8 ? 2 : 1;
     else if (!strncmp(what, "job_val", 7))        /* job_valJ: job J's (leads.h LJ_*) amount + 1000 */
         got = job_val[atoi(what + 7) % LJ_N] + 1000;
+    else if (!strcmp(what, "keyvel"))
+        got = proj.keyvel;
     else if (!strcmp(what, "key_bank"))           /* the black keys' bank (OCT+ / OCT- where the keys pick) */
         got = ui.mute_bank;
     else if (!strncmp(what, "treat", 5))          /* treatK: melody track K's (1..8) improvising treatment */
