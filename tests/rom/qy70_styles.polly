@@ -6,7 +6,7 @@
 # the Ending (HOME + black key 5), which plays once and stops.
 wait 300
 bank out:qy70.qyi
-# (Walkstation: its smaller bank holds the first 117 of the ROM's 128)
+# (Walkstation: its smaller bank holds 117 of the ROM's 128: each in turn that still fits, so 1 to 116 and SlowWalz)
 expect bank_count 117
 style qy:Bossa
 expect slot1_bank 1
