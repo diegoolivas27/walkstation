@@ -21,7 +21,7 @@
 #ifndef UJ_POOL
 #define UJ_POOL 16384u
 #endif
-#define UJ_MAX 32
+#define UJ_MAX 64                      /* (Walkstation: 64 steps, Polly 32; the pool still decides for big ones) */
 #define UJ_GAP 8u                      /* unchanged bytes between changes cheaper to keep than a new run */
 #define UJ_REGIONS 4
 #define UJ_LABEL 14

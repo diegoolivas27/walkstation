@@ -101,9 +101,9 @@ int main(void)
     CHECK(step(0) && a[0] == 0);
     CHECK(!step(0));
 
-    /* ---- the ring: 40 small steps, the newest UJ_MAX kept */
+    /* ---- the ring: 80 small steps (Walkstation: UJ_MAX 64), the newest UJ_MAX kept */
     start();
-    for (int i = 0; i < 40; i++) {
+    for (int i = 0; i < 80; i++) {
         a[i] = (uint8_t)(i + 1);
         uj_commit(&uj, 0);
     }
@@ -113,11 +113,11 @@ int main(void)
         while (step(0))
             undone++;
         CHECK(undone == UJ_MAX);
-        for (int i = 0; i < 40; i++)                   /* the 8 oldest stay done */
-            CHECK(a[i] == (i < 8 ? i + 1 : 0));
+        for (int i = 0; i < 80; i++)                   /* the 16 oldest stay done */
+            CHECK(a[i] == (i < 16 ? i + 1 : 0));
         while (step(1))
             ;
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 80; i++)
             CHECK(a[i] == i + 1);
     }
 
