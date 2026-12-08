@@ -2623,6 +2623,18 @@ static void block(uint32_t frames)
     ftt -= end;
     sounds_out();
 }
+/* Walkstation: the USB stems (gm.c): the stem of each MIDI channel now. 0 drums (D1, D2), 1 percussion, 2 bass,
+ * 3..6 the chord tracks, 7 everything else (the melody tracks and the keys). A channel two tracks share is the
+ * earlier track's stem */
+void arr_stem_map(uint8_t map[16])
+{
+    static const uint8_t STEM[ARR_TRACKS] = {0, 0, 1, 2, 3, 4, 5, 6};
+    int t;
+    for (t = 0; t < 16; t++)
+        map[t] = 7;
+    for (t = ARR_TRACKS - 1; t >= 0; t--)
+        map[pat[cur].trk[t].chan & 15u] = STEM[t];
+}
 void arr_block(uint32_t frames)
 {
     block(frames);

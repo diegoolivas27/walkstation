@@ -1,0 +1,18 @@
+# WALKSTATION, the USB stems (dsp/gm.c): a computer records ten channels, the master on 1 and 2 and eight mono stems
+# after it: drums, percussion, bass, the four chord tracks, the melody tracks and the keys. tests/stems_test.py reads
+# the recording: the band alone first (no melody), then a key over it (the melody's stem), then silence
+wait 300
+master 4096
+usbwav stems.wav
+tap PLAY
+wait 6000
+tap EDIT
+poke_lead_rec 1
+key 5 down 100
+wait 1500
+key 5 up
+wait 500
+tap HOME
+tap PLAY
+wait 1500
+usbwavstop

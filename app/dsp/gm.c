@@ -7,6 +7,15 @@
 #include "eas/eas_synth.h"
 #include "eas/eas_reverb.h"
 #include "eas/eas_chorus.h"
+#include "eas/eas_mixer.h"
+/* (the USB stems: fm1.toml's usb_audio_channels, fm1-base's plat.h; the tests build this file without the platform) */
+#if defined(FM1B_UAC_CH) && FM1B_UAC_CH - 2 >= EAS_STEMS
+#define GM_STEMS 1
+#define PLAT_USB_CH_STRIDE FM1B_UAC_CH
+int16_t *plat_usb_ch(uint32_t off, uint32_t *run);
+#else
+#define GM_STEMS 0
+#endif
 
 #define BARRIER() __asm__ volatile("" ::: "memory")
 #define EAS_FRAMES BUFFER_SIZE_IN_MONO_SAMPLES        /* 128 at 22.05 kHz: half of the FM-1's 256 */
@@ -194,10 +203,44 @@ int gm_init(void)
 /* 2x up: each EAS sample and the halfway point to the next (linear), one sample late */
 static EAS_PCM pcm[EAS_FRAMES * 2];
 static int32_t prev_l, prev_r;
+
+/* Walkstation: the USB stems. With usb_audio_channels = 10 a computer records ten channels: the master on 1 and 2,
+ * then eight mono stems (arr_stem_map: drums, percussion, bass, the four chord tracks, the melody tracks and the
+ * keys), each dry (the reverb and chorus are in the master alone), at the master's level and doubled to 44.1 kHz as
+ * it is. Sonivox keeps a mix a stem only while a computer records (plat_usb_ch gives frames): nothing otherwise */
+#if GM_STEMS
+static int32_t stem_prev[EAS_STEMS];
+static inline int32_t stem16(int32_t mix)        /* a stem's sample as the master's 16 bits: its gain, the 6 dB made up */
+{
+    int32_t v = (int32_t)(((int64_t)mix * eas_stem_gain) >> 14);
+    return v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+}
+static void stems_out(uint32_t off, uint32_t k)   /* k EAS samples' stems to the block's frames from off */
+{
+    uint32_t i = 0, s;
+    while (i < 2 * k) {
+        uint32_t run = 0, j;
+        int16_t *p = plat_usb_ch(off + i, &run);
+        if (!p || !run)
+            return;
+        for (j = 0; j < run && i < 2 * k; j++, i++, p += PLAT_USB_CH_STRIDE)
+            for (s = 0; s < EAS_STEMS; s++) {
+                int32_t v = stem16(eas_stem_mix[s][i >> 1]);
+                if (i & 1u)
+                    p[s] = (int16_t)v, stem_prev[s] = v;
+                else
+                    p[s] = (int16_t)((v + stem_prev[s]) >> 1);
+            }
+    }
+}
+#endif
 void gm_render(int32_t *out, uint32_t n, uint32_t gain_q12)
 {
     const int32_t g = (int32_t)gain_q12;          /* Q12 */
     float peak = gm_level * 0.97f;
+#if GM_STEMS
+    uint32_t off = 0;
+#endif
     if (!ready) {
         for (uint32_t i = 0; i < 2 * n; i++)
             out[i] = 0;
@@ -220,7 +263,20 @@ void gm_render(int32_t *out, uint32_t n, uint32_t gain_q12)
          * starts each note-on on its sample within the block (gm_midi_now's at) */
         arr_block(2 * k);
         fx_ramp();
+#if GM_STEMS
+        {
+            uint32_t run = 0;
+            eas_stem_on = plat_usb_ch(off, &run) != 0;
+            if (eas_stem_on)
+                arr_stem_map(eas_stem_map);
+        }
+#endif
         EAS_Render(eas, pcm, (EAS_I32)k, &got);
+#if GM_STEMS
+        if (eas_stem_on && (uint32_t)got == k)
+            stems_out(off, k);
+        off += 2 * k;
+#endif
         for (i = 0; i < k; i++) {
             int32_t l = (i < (uint32_t)got) ? pcm[2 * i] : 0, r = (i < (uint32_t)got) ? pcm[2 * i + 1] : 0;
             int32_t ml, mr, a;

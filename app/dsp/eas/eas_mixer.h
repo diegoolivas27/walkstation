@@ -136,5 +136,12 @@ EAS_RESULT EAS_MixEngineShutdown (EAS_DATA_HANDLE pEASData);
 void EAS_MixStream (EAS_PCM *pInputBuffer, EAS_I32 *pMixBuffer, EAS_I32 numSamples, EAS_I32 gainLeft, EAS_I32 gainRight, EAS_I32 gainIncLeft, EAS_I32 gainIncRight, EAS_I32 flags);
 #endif
 
+/* Walkstation: the USB stems (eas_voicemgt.c VMAddSamples) */
+#define EAS_STEMS 8
+extern EAS_I32 eas_stem_mix[EAS_STEMS][BUFFER_SIZE_IN_MONO_SAMPLES];
+extern EAS_U8 eas_stem_map[16];
+extern EAS_U8 eas_stem_on;
+extern EAS_I32 eas_stem_gain;
+
 #endif /* #ifndef _EAS_MIXER_H */
 

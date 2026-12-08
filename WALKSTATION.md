@@ -103,6 +103,24 @@ python3 tools/walkstation_midi.py play part.mid --track 2   # in: select a track
 Out writes a track for each channel, with tempo changes and ramps. In sends a file's track in step with the FM-1's
 clock while it records, as a controller's notes are recorded.
 
+## USB stems
+
+Over USB a computer sees the FM-1 as an audio input of ten channels, and a DAW can record each on its own track:
+
+| Channel | What |
+|---|---|
+| 1, 2 | the whole mix, in stereo, with the reverb and chorus |
+| 3 | drums (D1, D2) |
+| 4 | percussion (PC) |
+| 5 | bass (BA) |
+| 6, 7, 8, 9 | the chord tracks C1, C2, C3, C4 |
+| 10 | the melody tracks M1 to M8, and the keys |
+
+The stems are mono and dry: the reverb and chorus are in the mix on 1 and 2 only. They are always at full level,
+whatever the MASTER knob and Setup's USB AUDIO say (those are for channels 1 and 2). A track follows its MIDI channel:
+two tracks a style puts on one channel share the earlier track's stem. The FM-1 makes the stems only while a computer
+records, so they cost nothing otherwise.
+
 ## What differs from Polly underneath
 
 - The app area is 16 KB bigger. The room came from the optional QY70 style bank, which now holds 59 sectors, not 63:
@@ -113,4 +131,4 @@ clock while it records, as a controller's notes are recorded.
 
 ## Not built
 
-A velocity offset as a play effect, USB audio stems, Ableton Link, and the keys' pressure (aftertouch).
+A velocity offset as a play effect, Ableton Link, and the keys' pressure (aftertouch).

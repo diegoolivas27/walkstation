@@ -9,6 +9,7 @@ usb_product = "Walkstation FM-1"
 ble = true
 ble_stack = "own"
 bt_audio = true
+usb_audio_channels = 10        # Walkstation: the USB stems: the master on 1 and 2, eight mono stems on 3..10 (dsp/gm.c)
 usb_audio_in = true            # the music recordable over USB (Setup's USB AUDIO: follows the knob, or full)
 usb_audio_out = true           # the computer plays through the FM-1 (Setup's COMPUTER AUDIO: off by default, or on)
 mirror = true                  # the screen and panel in a browser (web/mirror), the panel played from it (tools/polly_remote.py)

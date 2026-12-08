@@ -39,6 +39,7 @@
 #include "eas_synth_protos.h"
 #include "eas_vm_protos.h"
 #include "eas_math.h"
+#include "eas_mixer.h"
 
 #ifdef DLS_SYNTHESIZER
 #include "eas_mdls.h"
@@ -3070,6 +3071,14 @@ void VMSendClamp(const EAS_I32 *sum, EAS_PCM *out)
  *
  *----------------------------------------------------------------------------
 */
+/* Walkstation: the USB stems: a mono mix a stem, of the voices on the channels mapped to it (eas_stem_map: a stem
+ * 0..EAS_STEMS-1 a MIDI channel, else none), kept only while eas_stem_on (gm.c sets it a block: a computer records);
+ * dry (the reverb and chorus stay in the master), at the mix buffer's scale (eas_stem_gain: the master's gain then) */
+EAS_I32 eas_stem_mix[EAS_STEMS][BUFFER_SIZE_IN_MONO_SAMPLES];
+EAS_U8 eas_stem_map[16];
+EAS_U8 eas_stem_on;
+EAS_I32 eas_stem_gain;
+
 EAS_I32 VMAddSamples (S_VOICE_MGR *pVoiceMgr, EAS_I32 *pMixBuffer, EAS_I32 numSamples)
 {
     S_SYNTH *pSynth;
@@ -3093,6 +3102,8 @@ EAS_I32 VMAddSamples (S_VOICE_MGR *pVoiceMgr, EAS_I32 *pMixBuffer, EAS_I32 numSa
     EAS_HWMemSet(pVoiceMgr->reverbSendSum, 0, sizeof(pVoiceMgr->reverbSendSum));
 #endif
 
+    if (eas_stem_on)
+        EAS_HWMemSet(eas_stem_mix, 0, sizeof(eas_stem_mix));
     voicesRendered = 0;
     for (voiceNum = 0; voiceNum < MAX_SYNTH_VOICES; voiceNum++)
     {
@@ -3169,6 +3180,12 @@ EAS_I32 VMAddSamples (S_VOICE_MGR *pVoiceMgr, EAS_I32 *pMixBuffer, EAS_I32 numSa
                     chorusProcess = EAS_TRUE;
                 }
 #endif
+            }
+            /* Walkstation: the USB stems (gm.c): the voice's samples, mono, into its channel's stem too */
+            if (eas_stem_on && eas_stem_map[channel & 15] < EAS_STEMS) {
+                EAS_I32 *st = eas_stem_mix[eas_stem_map[channel & 15]];
+                for (EAS_INT i = 0; i < BUFFER_SIZE_IN_MONO_SAMPLES; i++)
+                    st[i] += (synthBuffer[2 * i] + synthBuffer[2 * i + 1]) >> 1;
             }
 
             /* voice is finished */

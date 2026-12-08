@@ -565,6 +565,7 @@ void arr_late_offs(void);
  * the sounds (programs, CCs) last, what does not fit going out in later blocks. So a note-off owed is never
  * dropped, and a note-on not sent has no note-off sent either. */
 void arr_midi_out(uint32_t st, uint32_t d1, uint32_t d2);
+void arr_stem_map(uint8_t map[16]);       /* Walkstation: each MIDI channel's USB stem now, 0..7 (the render) */
 uint32_t arr_midi_out_room(void);
 uint32_t arr_midi_out_link(void);
 

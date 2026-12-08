@@ -126,6 +126,8 @@ for s in tests/scenarios/*.polly; do
     mkdir -p "$B/scenarios/$n"
     run "scenario-$n" $B/host/walkstation_host "$s" "$B/scenarios/$n"
 done
+# Walkstation: the USB stems as a computer records them (tests/scenarios/stems.polly's recording)
+run stems $PY tests/stems_test.py $B/scenarios/stems/stems.wav
 # tools/polly_backup.py (fm1-base's fm1_backup.py with Polly's kind) against fm1-base's simulated FM-1
 run polly-backup $PY tests/polly_backup_test.py
 # the mirror on Polly's screens (tests/scenarios/mirror.polly): fm1-base's mirror_test.c on the dumps, the viewer's

@@ -155,6 +155,7 @@ void EAS_MixEnginePost (S_EAS_DATA *pEASData, EAS_I32 numSamples)
 #else
     gain = pEASData->masterGain;
 #endif
+    eas_stem_gain = gain;                           /* Walkstation: the USB stems at the master's gain (gm.c) */
 
     /* convert 32-bit mix buffer to 16-bit output format */
 #if (NUM_OUTPUT_CHANNELS == 2)
