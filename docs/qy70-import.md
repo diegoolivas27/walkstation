@@ -160,7 +160,9 @@ Channels: BA 2, C1..C4 3..6 (Polly's defaults), drums 10; a drum track playing a
   other non-note events are skipped (Polly's patterns hold notes only): in all 128 styles about 44,000 control changes and 17,700 bends. The brass and
   guitar styles lose their swells and slides.
 - **Drum kits.** Polly has one GM kit: the QY70's Brush, Jazz, Room, Analog, ... kits all play it.
-- **XG voices.** Variations (bank LSB) play their GM program; SFX voices (MSB 64) a GM effect.
+- **XG voices.** Variations (bank LSB) play their GM program, or (Walkstation) the nearer GM program and added
+  reverb or chorus that `qy70_import.py`'s `XG_VARIATION` gives them (from the QYΩ Emulator's voice map); SFX voices
+  (MSB 64) a GM effect.
 - **Per-track pan on channel 10.** D1, D2 and PC (and drums on other tracks) share one pan and effects.
 - **Quartal m7(11) voicings** (about 400 phrases): their 11th is stored as the 5th, so a plain m7 voicing
   plays: kept as the 11th, Polly's Chord 1 plays it as a 4th over every major and dominant chord.

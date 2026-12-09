@@ -31,6 +31,7 @@ Polly's own code was GPL-3.0-only before it moved onto fm1-base (on its own copy
 | Barlow Semi Condensed (The Barlow Project Authors), the UI face | SIL OFL 1.1 | `base/assets/fonts/BarlowSemiCondensed-*.ttf`, `base/assets/fonts/Barlow-OFL.txt` |
 | Drum performances in the factory styles (`styles/drums/*.mid`, compiled into `app/dsp/styles.h`): from the [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) by Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck and David Bamman (Google Magenta), © Google LLC. Changed: excerpts of a few bars, the kit's notes mapped to General MIDI, quantised to 24 ticks a beat and moved onto the click, velocities scaled (`styles/README.md`) | CC BY 4.0 | `styles/drums/LICENSE`, <https://creativecommons.org/licenses/by/4.0/> |
 | JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no SDK files are in this tree | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
+| The XG variation voices' General MIDI programs and send offsets (`tools/qy70_import.py`, `XG_VARIATION`): from the voice map of the [QYΩ Emulator](https://github.com/doffu0000/qyomega-emulator), Copyright (C) 2026 Doffu | GPL-3.0-only | `tools/qy70_import.py` |
 
 ## Trademarks
 

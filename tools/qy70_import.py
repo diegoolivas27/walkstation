@@ -220,6 +220,133 @@ class Rom:
 
 # ---------------------------------------------------------------- conversion
 
+# Walkstation: the XG variation voices (bank MSB 0, LSB 1 and up) that sound closer on another GM program than on their
+# own, or with more reverb or chorus: (bank LSB, program) -> (GM program, reverb send +, chorus send +). The others play
+# their own program as they are. From the voice map of the QYΩ Emulator (soundfonts/GeneralUser-GS.voicemap.json, built
+# by its tools/buildvoicemap.py; Copyright (C) 2026 Doffu, GPL-3.0-only: https://github.com/doffu0000/qyomega-emulator),
+# which picks each voice's nearest General MIDI / GS preset by its name: here its program (whatever its GS bank: there
+# are none in Sonivox's set) and its two send offsets; its brightness, resonance and envelope offsets have no place in
+# the bank's track header and are left out.
+XG_VARIATION = {
+    (8, 48): (49, 0, 0),    # Slow Str
+    (16, 25): (25, 0, 20),  # SteelGt2
+    (16, 52): (53, 0, 0),   # Ch.Aahs2
+    (16, 89): (89, 0, 30),  # ThickPad
+    (18, 98): (9, 0, 0),    # TinyBell
+    (20, 81): (81, 0, 30),  # Big Lead
+    (24, 85): (54, 0, 0),   # SynthAah
+    (27, 33): (33, 0, 70),  # FlangeBa
+    (27, 62): (63, 0, 0),   # SynBrss3
+    (32, 2): (2, 0, 50),    # Det.CP80
+    (32, 52): (53, 0, 0),   # MelChoir
+    (32, 62): (63, 0, 0),   # JumpBrss
+    (32, 81): (81, 0, 50),  # DoublSaw
+    (32, 104): (104, 0, 40), # DetSitar
+    (33, 35): (35, 0, 20),  # Fretles3
+    (34, 5): (5, 20, 0),    # DXLegend
+    (34, 35): (33, 0, 0),   # Fretles4
+    (35, 15): (15, 0, 40),  # Dulcimr2
+    (35, 38): (7, 0, 0),    # Clv Bass
+    (35, 48): (48, 0, 30),  # 60sStrng
+    (35, 86): (86, 0, 30),  # Big Five
+    (35, 98): (9, 0, 0),    # RndGlock
+    (37, 30): (29, 0, 0),   # PowerGt1
+    (37, 60): (60, 25, 0),  # HornOrch
+    (40, 2): (1, 0, 0),     # LayerCP1
+    (40, 5): (5, 0, 60),    # DX Phase
+    (40, 19): (19, 50, 0),  # NotreDam
+    (40, 25): (24, 0, 0),   # Nyln&Stl
+    (40, 39): (38, 0, 0),   # ModulrBa
+    (40, 44): (44, 20, 0),  # Susp Str
+    (40, 46): (15, 0, 0),   # YangChin
+    (40, 52): (52, 0, 25),  # ChoirStr
+    (40, 54): (85, 0, 0),   # SynVoice2
+    (40, 65): (65, 0, 30),  # Sax Sect
+    (40, 81): (80, 0, 0),   # PulseSaw
+    (40, 98): (9, 0, 0),    # GlockChi
+    (40, 99): (4, 0, 0),    # Nylon EP
+    (41, 0): (1, 25, 0),    # Dream
+    (41, 2): (0, 0, 0),     # LayerCP2
+    (41, 25): (25, 30, 0),  # Stl&Body
+    (41, 30): (31, 0, 0),   # FeedbkG2
+    (41, 49): (49, 25, 0),  # Kingdom
+    (41, 54): (52, 0, 0),   # Choral
+    (41, 63): (62, 0, 30),  # ChoirBrs
+    (42, 48): (44, 0, 0),   # TremOrch
+    (42, 98): (98, 0, 40),  # ChorBell
+    (43, 30): (29, 0, 0),   # RckRthm2
+    (43, 33): (36, 0, 0),   # FngrSlap
+    (43, 37): (36, 0, 0),   # VeloSlap
+    (45, 5): (4, 0, 0),     # VX El.P2
+    (45, 28): (26, 0, 0),   # Jazz Man
+    (45, 48): (49, 0, 0),   # Velo.Str
+    (45, 96): (88, 0, 0),   # ClaviPad
+    (64, 4): (4, 0, 25),    # 60sEl.P
+    (64, 18): (18, 0, 40),  # RotaryOr
+    (64, 19): (19, 0, 30),  # OrgFlute
+    (64, 33): (35, 0, 0),   # Jazzy Ba
+    (64, 36): (37, 0, 0),   # Slapper
+    (64, 49): (49, 0, 40),  # 70s Str
+    (64, 54): (54, 0, 25),  # AnaVoice
+    (64, 55): (55, 30, 0),  # Impact
+    (64, 91): (96, 0, 0),   # Heaven
+    (64, 92): (89, 0, 0),   # Glacier
+    (64, 95): (89, 0, 0),   # PolarPad
+    (64, 99): (24, 30, 0),  # NylnHarp
+    (64, 101): (89, 0, 0),  # GobSynth
+    (65, 18): (18, 0, 60),  # SloRotar
+    (65, 31): (30, 0, 0),   # GtFeedbk
+    (65, 33): (35, 0, 40),  # Mod.Bass
+    (65, 38): (39, 0, 0),   # Sqr.Bass
+    (65, 49): (48, 0, 0),   # Strings3
+    (65, 50): (51, 0, 0),   # Syn Str5
+    (65, 89): (89, 0, 70),  # RotarStr
+    (65, 96): (96, 30, 0),  # AfrcnWnd
+    (65, 99): (46, 0, 0),   # Harp Vox
+    (65, 101): (88, 0, 0),  # Creeper
+    (65, 102): (102, 0, 30), # Big Pan
+    (66, 16): (20, 0, 0),   # CheezOrg
+    (66, 18): (18, 0, 30),  # FstRotar
+    (66, 27): (27, 0, 25),  # MidTGtSt
+    (66, 38): (39, 0, 0),   # RubberBa
+    (66, 39): (38, 0, 0),   # CS Light
+    (66, 91): (88, 0, 0),   # Itopia
+    (66, 95): (96, 0, 0),   # Celstial
+    (66, 98): (9, 0, 0),    # LoudGlok
+    (66, 99): (88, 0, 0),   # AtmosPad
+    (66, 101): (88, 0, 0),  # Ring Pad
+    (67, 98): (112, 0, 0),  # ChrsBel
+    (67, 99): (89, 0, 0),   # Planet
+    (67, 101): (89, 0, 0),  # Ritual
+    (67, 102): (89, 0, 0),  # Creation
+    (68, 98): (11, 0, 0),   # VibeBell
+    (68, 101): (96, 0, 0),  # ToHeaven
+    (68, 102): (98, 0, 0),  # StarDust
+    (69, 98): (8, 0, 0),    # DigiBell
+    (70, 98): (10, 0, 0),   # AirBells
+    (70, 101): (88, 0, 0),  # Night
+    (71, 98): (46, 0, 0),   # BellHarp
+    (71, 101): (98, 0, 0),  # Glisten
+    (72, 98): (12, 0, 0),   # Gamelmba
+    (96, 35): (39, 0, 0),   # SynFretl
+    (96, 38): (39, 0, 0),   # Hammer
+    (96, 81): (100, 0, 0),  # Seq Ana.
+    (96, 101): (52, 0, 30), # BelChoir
+    (96, 105): (104, 0, 0), # Rabab
+    (97, 12): (12, 20, 0),  # Balimba
+    (97, 15): (15, 20, 0),  # Santur
+    (97, 107): (15, 0, 0),  # Kanoon
+    (97, 114): (9, 0, 0),   # GlasPerc
+    (98, 105): (107, 0, 0), # Oud
+    (98, 112): (114, 0, 0), # Gamelan
+    (98, 114): (113, 0, 0), # ThaiBell
+    (99, 112): (114, 0, 0), # S.Gamlan
+    (100, 112): (119, 0, 0), # Rama Cym
+    (101, 112): (14, 0, 0), # AsianBel
+    (114, 39): (38, 0, 0),  # PowerBas
+}
+
+
 def gm_program(msb, lsb, prog):
     """(GM program, drums?, note) for an XG voice"""
     if msb in (126, 127):
@@ -228,7 +355,14 @@ def gm_program(msb, lsb, prog):
         return sfx_program(prog), False, "XG SFX voice %d -> GM %d" % (prog, sfx_program(prog))
     if msb == 0 and lsb == 0:
         return prog, False, ""
-    return prog, False, "XG bank %d/%d program %d -> GM %d" % (msb, lsb, prog, prog)
+    gm = XG_VARIATION.get((lsb, prog), (prog, 0, 0))[0] if msb == 0 else prog
+    return gm, False, "XG bank %d/%d program %d -> GM %d" % (msb, lsb, prog, gm)
+
+
+def xg_sends(msb, lsb, prog, rev, cho):
+    """a track's reverb and chorus sends with its XG variation voice's own added (XG_VARIATION)"""
+    _, r, c = XG_VARIATION.get((lsb, prog), (prog, 0, 0)) if msb == 0 and lsb else (prog, 0, 0)
+    return min(127, max(0, rev + r)), min(127, max(0, cho + c))
 
 
 def cm7_base(typ, root, hikey):
@@ -322,8 +456,9 @@ def plan(rom, st):
         prog, drum, _ = gm_program(*voice(t, first[t]))
         chan = 10 if drum else (t - 1 if t >= 3 else free.pop(0))
         mix = dref if drum else t
+        rev, cho = (st["rev"][mix], st["cho"][mix]) if drum else xg_sends(*voice(t, first[t]), st["rev"][t], st["cho"][t])
         tracks[t] = dict(chan=chan, drum=drum, prog=prog, vol=st["vol"][mix], pan=st["pan"][mix],
-                         rev=st["rev"][mix], cho=st["cho"][mix],
+                         rev=rev, cho=cho,
                          vscale=st["vol"][t] / dvol if drum and t != dref else 1.0)
     uses = [[None] * 8 for _ in range(6)]
     for s in range(6):
@@ -403,7 +538,8 @@ def convert(rom, st, ppq=QPPQ, legacy=False, max_notes=600):
             line += " program=%d lo=%d hi=%d" % ((prog,) + limits(p, typ, conv_keys(p, typ)))
             if typ in ("chord1", "bass"):
                 line += " hikey=%s" % NOTE[p["hikey"] % 12]
-        line += " vol=%d pan=%d rev=%d cho=%d" % (st["vol"][mix], st["pan"][mix], st["rev"][mix], st["cho"][mix])
+        rev, cho = (st["rev"][mix], st["cho"][mix]) if drum else xg_sends(*voice(t, first[t]), st["rev"][t], st["cho"][t])
+        line += " vol=%d pan=%d rev=%d cho=%d" % (st["vol"][mix], st["pan"][mix], rev, cho)
         if why:
             line += "   # " + why
             rep["voices"].add(why)

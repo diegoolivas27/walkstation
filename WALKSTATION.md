@@ -90,6 +90,11 @@ Three styles of Walkstation's own follow Polly's sixteen: **Kankyo** (80, a mari
 **Mizu** (62, a koto over a new-age pad, a shakuhachi) and **Hikari** (96, vibraphone and glockenspiel over an
 electric piano).
 
+The QY70's XG variation voices: 116 of them play a nearer General MIDI program than their own, or with more
+reverb or chorus (`tools/qy70_import.py`, `XG_VARIATION`), after the voice map of the
+[QYΩ Emulator](https://github.com/doffu0000/qyomega-emulator) by Doffu (GPL-3.0-only). 52 of the QY70's styles
+sound different for it. Install the bank again to hear it.
+
 ## MIDI files, from a computer
 
 `tools/walkstation_midi.py` needs Python with mido and python-rtmidi, and the FM-1 on USB with MIDI OUT on.
