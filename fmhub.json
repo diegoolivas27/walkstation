@@ -1,6 +1,5 @@
 {
   "what": "A QY100-style pocket sequencer, forked from Polly. A style plays a band of eight instruments and your chords steer it. Adds eight melody tracks, step recording, jobs, play effects, a phrase library, scale lock, three ambient styles and USB stems.",
-  "displayname": "Walkstation",
   "author": "Diego Olivas",
   "kinds": [
     "groove",
