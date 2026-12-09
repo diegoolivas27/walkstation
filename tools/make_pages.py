@@ -30,7 +30,7 @@ pages (anchors kept, GitHub's), the web pages to theirs, other files of the repo
 
   tools/make_pages.py build/walkstation-0.1.fwsc 0.1 OUT_DIR [--no-emu]
 
-The package must be a release build (./build.sh --release X.Y): its identity, FM-1_52XXYYZZ, is what the installer
+The package must be a release build (./build.sh --release X.Y): its identity, FM-1_67XXYYZZ, is what the installer
 checks the download against and what the FM-1 reports after the install."""
 import hashlib
 import html
@@ -649,7 +649,7 @@ def main(argv):
     pkg, version, out = Path(args[0]), args[1], Path(args[2])
     raw = pkg.read_bytes()
     product = product_of(raw)
-    if not re.fullmatch(r"FM-1_52\d{6}", product):
+    if not re.fullmatch(r"FM-1_67\d{6}", product):
         raise SystemExit(f"{pkg}: identity {product!r}: make a release build (./build.sh --release X.Y)")
     if b"FELUCCA-LOADER-1" not in raw:
         raise SystemExit(f"{pkg}: no update loader in it")

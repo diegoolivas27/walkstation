@@ -44,7 +44,7 @@ OK_ADDR, FAIL_ADDR = 0xB0000000, 0xBF000000
 ERRORS = {1: "the image's size", 2: "the transfer (a read request unanswered)", 3: "the bank's directory",
           4: "a flash erase", 5: "a flash write", 6: "the image's CRC (a byte changed on the way)",
           7: "the read-back (the flash does not hold what was written)", 8: "mounting it"}
-POLLY = "FM-1_52"                  # Polly's package identity (app/fm1.toml id_prefix)
+POLLY = "FM-1_67"                  # Polly's package identity (app/fm1.toml id_prefix)
 DELAY = {"start": 0.0, "poll": 1.0, "idle": 30.0, "reply": 0.0}   # (the FM-1 asks for the directory at once)
 
 

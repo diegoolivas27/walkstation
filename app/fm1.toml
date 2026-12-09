@@ -1,6 +1,6 @@
 # Polly's build settings (fm1-base's tools/build.py: ./build.sh)
 name = "Walkstation"                 # the build's files: walkstation.fwsc, walkstation-X.Y.fwsc
-id_prefix = "FM-1_52"           # package identity: dev FM-1_5200, releases FM-1_52XXYYZZ (as Polly 0.4)
+id_prefix = "FM-1_67"           # package identity: dev FM-1_6700, releases FM-1_67XXYYZZ (as Polly 0.4)
 usb_manufacturer = "Walkstation"
 usb_product = "Walkstation FM-1"
 # Bluetooth on fm1-base's own stack (Optimist's, bt/: nothing of JieLi's linked): Bluetooth MIDI in from a computer or a

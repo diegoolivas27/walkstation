@@ -127,7 +127,7 @@ records, so they cost nothing otherwise.
   `tools/qy70_install.py` keeps each style in turn that still fits (117 of the 128: 1 to 116 and SlowWalz) and names the
   ones it left out. `--list` shows every style with its size and whether it goes in; `--skip "Polka,March"` (names or
   numbers) leaves styles out first, so that later ones fit.
-- The package identity is FM-1_52 (to be checked against The Firmware Hub's list before a release).
+- The package identity is FM-1_67: FM-1_6700 for a development build, FM-1_67XXYYZZ for a release (free on The Firmware Hub when chosen).
 
 ## Not built
 

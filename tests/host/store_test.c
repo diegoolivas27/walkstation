@@ -19,7 +19,7 @@
 #include <string.h>
 #define PLAT_HOST 1
 #include "../../app/app.h"
-#define FELUCCA_ID "FM-1_5200"
+#define FELUCCA_ID "FM-1_6700"
 
 static uint8_t nor[0x100000];
 static int cut_at = -1, ops;
