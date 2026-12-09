@@ -112,7 +112,7 @@ def install(backend, image, port=None, yes=False, ask=I.ask_tty, out=sys.stdout)
         raise I.not_found(up)
     if not dev.id.text.startswith(POLLY):
         dev.link.close()
-        raise I.InstallError("model", f"the FM-1 runs {dev.id.text}, not Polly ({POLLY}xx): install Polly first")
+        raise I.InstallError("model", f"the FM-1 runs {dev.id.text}, not Walkstation ({POLLY}xx): install Walkstation first")
     print(f"device: {dev.id.text}  ({dev.name})", file=out)
     if not yes and not ask("Write the QY70 styles to it? It stops playing meanwhile. [y/N] "):
         dev.link.close()
@@ -132,7 +132,7 @@ def install(backend, image, port=None, yes=False, ask=I.ask_tty, out=sys.stdout)
     if code:
         print(f"error: not written: {ERRORS.get(code, 'code %d' % code)}. Run this again.", file=sys.stderr)
         return 1
-    print("done: the QY70 styles are on Polly (Setup shows them; the Style knob goes on past Polly's own)", file=out)
+    print("done: the QY70 styles are on Walkstation (Setup shows them; the Style knob goes on past the built-in ones)", file=out)
     return 0
 
 
