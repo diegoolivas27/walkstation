@@ -8,5 +8,6 @@
   ],
   "image": "docs/card.png",
   "color": "#9F2A24",
-  "sounds": "licensed: Sonivox EAS General MIDI wavetable set, Apache-2.0"
+  "sounds": "licensed: Sonivox EAS General MIDI wavetable set, Apache-2.0",
+  "verify": "hub-7930c9cf"
 }
